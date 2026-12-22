@@ -74,7 +74,7 @@ const UNKNOWN_LOG = path.join(__dirname, 'unknown-events.log');
  * replaces ONLY those two - history.json and settings.json are never part
  * of an update - then restarts itself. publish.ps1 bumps VERSION. */
 const VERSION = '1.0.0';
-const UPDATE_REPO = '';   // 'owner/RLlive' - empty disables the updater
+const UPDATE_REPO = 'hugodward-cloud/RLlive';   // empty disables the updater
 
 function sendJson(res, code, obj) {
   res.writeHead(code, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
