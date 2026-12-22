@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RLlive</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<style>
+  :root {
+    --bg: #0a0e13;
+    --panel: #121821;
+    --panel2: #171f2b;
+    --line: #243040;
+    --txt: #e8eef6;
+    --dim: #7d8ea3;
+    --blue: #1e6dff;
+    --orange: #ff8c1a;
+    --live: #2fd47a;
+    --wait: #ffb020;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+    padding-left: 230px;   /* the docked sidebar never covers the match view */
+  }
+
+  /* ---------------------------------------------------------- top bar */
+  header {
+    display: flex; align-items: center; gap: 28px;
+    padding: 14px 28px;
+    background: linear-gradient(180deg, #131a24, #0e141c);
+    border-bottom: 1px solid var(--line);
+    flex: 0 0 auto;
+  }
+  .brand {
+    font-size: 20px; font-weight: 800; letter-spacing: 3px;
+    color: var(--dim);
+  }
+  .brand b { color: var(--txt); }
+  .status { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--dim); }
+  #dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--wait);
+    box-shadow: 0 0 10px var(--wait);
+    transition: background .3s, box-shadow .3s;
+  }
+  #dot.on { background: var(--live); box-shadow: 0 0 12px var(--live); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+  .meta { margin-left: auto; display: flex; gap: 14px; font-size: 14px; color: var(--dim); }
+  .meta b { color: var(--txt); font-weight: 600; }
+  .sep { opacity: .35; }
+
+  /* --------------------------------------------------- docked sidebar
+   * No hamburger: the tab rail is permanently on screen (body reserves its
+   * width). Any pane tab expands the sidebar to fullscreen; only the
+   * Scoreboard tab takes it back. */
+  .menu {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 50;
+    width: 230px;
+    display: flex; flex-direction: row;
+    background: var(--panel); border-right: 1px solid var(--line);
+    overflow: hidden;
+    transition: width .22s ease;
+  }
+  .menu.full { width: 100vw; background: var(--bg); }
+  .rail {
+    flex: 0 0 230px; width: 230px;
+    display: flex; flex-direction: column;
+    background: var(--panel); border-right: 1px solid var(--line);
+  }
+  .rail .brand {
+    padding: 20px 22px 15px;
+    border-bottom: 1px solid var(--line);
+    font-size: 19px;
+  }
+  .mtabs {
+    display: flex; flex-direction: column;
+    padding-top: 10px;
+  }
+  .mtab {
+    padding: 16px 22px; font-size: 12px; font-weight: 800;
+    letter-spacing: 1.8px; text-transform: uppercase; text-align: left;
+    color: var(--dim); background: transparent; border: 0;
+    border-left: 3px solid transparent; cursor: pointer; font-family: inherit;
+  }
+  .mtab:hover { color: var(--txt); background: rgba(255,255,255,.04); }
+  .mtab.on {
+    color: var(--txt); border-left-color: var(--blue);
+    background: linear-gradient(90deg, rgba(30,109,255,.16), transparent 80%);
+  }
+  /* update-available dot on the Settings tab */
+  .upd-dot {
+    display: inline-block; width: 7px; height: 7px; margin-left: 8px;
+    border-radius: 50%; background: #ffb020;
+    box-shadow: 0 0 6px rgba(255,176,32,.8); vertical-align: middle;
+  }
+  .mbody {
+    flex: 1 1 auto; overflow-y: auto;
+    padding: 26px 46px 46px; display: none;
+  }
+  .menu.full .mbody { display: block; }
+  .mhint { font-size: 13px; color: var(--dim); line-height: 1.5; margin-bottom: 13px; }
+  .thm-row { display: flex; align-items: center; gap: 12px; }
+  .thm-pick {
+    width: 54px; height: 36px; padding: 2px;
+    background: none; border: 1px solid var(--line); border-radius: 9px;
+    cursor: pointer;
+  }
+  .thm-pick::-webkit-color-swatch-wrapper { padding: 3px; }
+  .thm-pick::-webkit-color-swatch { border: none; border-radius: 6px; }
+  .thm-hex {
+    flex: 1; font-size: 14px; font-weight: 700; color: var(--txt);
+    font-family: ui-monospace, Consolas, monospace; letter-spacing: .5px;
+    text-transform: uppercase;
+  }
+  .thm-btn {
+    padding: 8px 14px; font-size: 11px; font-weight: 800; letter-spacing: 1.2px;
+    text-transform: uppercase; font-family: inherit;
+    color: var(--dim); background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+  }
+  .thm-btn:hover { color: var(--txt); border-color: var(--dim); }
+  .thm-sw { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+
+  /* ----------------------------------------------------- settings pane */
+  .opts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .opt {
+    padding: 11px 18px; font-size: 12px; font-weight: 800;
+    letter-spacing: 1.2px; text-transform: uppercase;
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 9px;
+    color: var(--dim); cursor: pointer; font-family: inherit;
+  }
+  .opt:hover { color: var(--txt); border-color: var(--dim); }
+  .opt.on {
+    color: #fff; border-color: var(--blue);
+    background: linear-gradient(90deg, rgba(30,109,255,.3), rgba(30,109,255,.08));
+  }
+  .scr {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 12px 15px; margin-bottom: 7px; font-size: 13px;
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
+    color: var(--dim); cursor: pointer;
+  }
+  .scr:hover { border-color: var(--dim); }
+  .scr.on {
+    border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue);
+    color: var(--txt);
+  }
+  .scr b { color: var(--txt); font-weight: 700; }
+  .thm-chip {
+    width: 32px; height: 32px; border-radius: 9px; padding: 0;
+    border: 2px solid rgba(255,255,255,.14); cursor: pointer;
+  }
+  .thm-chip:hover { transform: translateY(-1px); }
+  .thm-chip.on { border-color: #fff; box-shadow: 0 0 0 2px var(--blue); }
+
+  /* ------------------------------------------------------- scoreboard */
+  #score {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 40px 18px;
+    flex: 0 0 auto;
+  }
+  .team { display: flex; align-items: center; gap: 24px; }
+  /*
+   * Layout belongs to the SIDE, colour belongs to the TEAM. That split is
+   * what lets "your team always on the left" work: whichever team you are on
+   * simply gets dropped into the left slot, and it inherits that slot's
+   * geometry while keeping its own colours.
+   */
+  .team.left  { justify-content: flex-end; }
+  /* row-reverse flips the main axis, so flex-END is the side nearest the
+     clock. Without this the opponents' score drifts to the far screen edge. */
+  .team.right { justify-content: flex-end; flex-direction: row-reverse; }
+  .tname {
+    font-size: 22px; font-weight: 800; letter-spacing: 2px;
+    text-transform: uppercase; opacity: .85;
+  }
+  .team.blue   .tname { color: #6ea8ff; text-align: right; }
+  .team.orange .tname { color: #ffb45e; text-align: left; }
+  .tsub { font-size: 12px; color: var(--dim); letter-spacing: 1px; }
+  .tval {
+    font-size: 92px; font-weight: 800; line-height: .9;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 34px rgba(255,255,255,.14);
+  }
+  /* Hug the clock: no fixed-width box, digits grow away from the middle so
+     the score edge always sits flush against the game time. */
+  .team.left  .tval { text-align: right; }
+  .team.right .tval { text-align: left; }
+  .team.blue   .tval { color: #9ec5ff; }
+  .team.orange .tval { color: #ffce8a; }
+
+  /* No min-width: the column is exactly as wide as "4:59", so there is no
+     invisible padding between the scores and the clock. The other lines
+     (#ball, #ot) are all narrower than the time, so the width never jumps. */
+  .clock { text-align: center; }
+  #time {
+    font-size: 58px; font-weight: 700; letter-spacing: 2px;
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  #time.ot { color: #ff5f5f; }
+  #ot {
+    display: none; margin-top: 6px;
+    font-size: 13px; font-weight: 800; letter-spacing: 4px; color: #ff5f5f;
+  }
+  #ot.show { display: block; }
+  #ball { margin-top: 8px; font-size: 14px; color: var(--dim); }
+  #ball b { color: var(--txt); font-variant-numeric: tabular-nums; }
+
+  /* ---------------------------------------------------------- tables */
+  #tables {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    padding: 4px 28px;
+    /* Size to the number of players actually in the lobby rather than
+       claiming every free pixel: 1v1 -> 1 row per panel, 4v4 -> 4 rows.
+       NEVER shrinks (`0 0 auto`): the tables must stay fully visible, and
+       fixing their height in turn gives the match log below a fixed height
+       per roster size — 1v1 gets the tallest log, 4v4 the shortest. */
+    flex: 0 0 auto;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    min-height: 0;
+  }
+  .panel > h2 {
+    font-size: 13px; letter-spacing: 3px; font-weight: 800;
+    padding: 11px 18px;
+    text-transform: uppercase;
+    background: var(--panel2);
+    border-bottom: 1px solid var(--line);
+    flex: 0 0 auto;
+  }
+  .panel.b > h2 { color: #6ea8ff; border-left: 4px solid var(--blue); }
+  .panel.o > h2 { color: #ffb45e; border-left: 4px solid var(--orange); }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    font-size: 10px; letter-spacing: 1px; color: var(--dim);
+    font-weight: 700; text-align: right; white-space: nowrap;
+    padding: 10px 6px; border-bottom: 1px solid var(--line);
+  }
+  thead th:first-child { text-align: left; padding-left: 18px; }
+  tbody td {
+    font-size: 26px; font-weight: 600; text-align: right;
+    padding: 13px 8px;
+    font-variant-numeric: tabular-nums;
+    border-bottom: 1px solid rgba(36,48,64,.55);
+  }
+  tbody td:first-child {
+    text-align: left; padding-left: 18px;
+    font-size: 22px; font-weight: 600;
+    max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: rgba(255,255,255,.03); }
+  td.stat { color: #cfe0f2; }
+  td.pts { color: #fff; font-weight: 800; }
+  .empty { padding: 34px 18px; color: var(--dim); font-size: 16px; text-align: center; }
+
+  /* --------------------------------------------------------- match log */
+  /*
+   * Sits directly beneath the scoreboard (see #log in the markup) rather than
+   * pinned to the bottom of the screen, so it is always in the same place.
+   * Newest entry at the bottom, auto-scrolled; scroll up to read history.
+   */
+  #log {
+    /* Takes EXACTLY the space the tables above leave over. Because the
+       tables never shrink, the log can never grow over them: it gets a
+       fixed height per roster size (tall in 1v1, shortest in 4v4) and its
+       body scrolls internally once the entries no longer fit. */
+    flex: 1 1 auto;
+    min-height: 150px;
+    margin: 6px 28px 16px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  #log > h3 {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; letter-spacing: 3px; font-weight: 800;
+    text-transform: uppercase; color: var(--dim);
+    padding: 9px 16px;
+    background: var(--panel2);
+    border-bottom: 1px solid var(--line);
+  }
+  #logcount { letter-spacing: 1px; opacity: .7; font-weight: 700; }
+  #logbody {
+    flex: 1 1 auto; min-height: 0;
+    overflow-y: auto; overflow-x: hidden;
+    padding: 4px 0 6px;
+    scroll-behavior: auto;
+  }
+  #logbody::-webkit-scrollbar { width: 10px; }
+  #logbody::-webkit-scrollbar-track { background: transparent; }
+  #logbody::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; }
+  #logbody::-webkit-scrollbar-thumb:hover { background: #33445c; }
+
+  .ev {
+    display: flex; align-items: baseline; gap: 12px;
+    padding: 7px 16px;
+    font-size: 16px;
+    border-bottom: 1px solid rgba(36,48,64,.4);
+    animation: pop .3s ease-out;
+  }
+  .ev:last-child { border-bottom: none; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-6px); } }
+  .ev .ts {
+    flex: 0 0 54px;
+    font-size: 13px; color: var(--dim); opacity: .8;
+    font-variant-numeric: tabular-nums;
+  }
+  .ev .k {
+    flex: 0 0 118px;   /* wide enough for the longest label: ULTRA DAMAGE */
+    font-size: 11px; font-weight: 800; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--dim);
+    white-space: nowrap;
+  }
+  .ev .tx { color: var(--txt); }
+  .ev.b .k { color: #6ea8ff; }
+  .ev.o .k { color: #ffb45e; }
+  .none { color: var(--dim); font-size: 15px; padding: 10px 16px; display: block; }
+
+  /* ------------------------------------------- possession / win % bars
+   * Bakkboard-style: two full-width bars stacked, label centred on the
+   * track, percentages at the ends. Colours follow the TEAM (the left bar
+   * is always YOUR team), so on orange the left bar is orange - see
+   * paintGaugeSides(). */
+  .gauges { display: flex; flex-direction: column; gap: 9px; padding: 6px 28px 16px; }
+  .gauge { display: flex; align-items: center; gap: 16px; }
+  .gbar {
+    position: relative; flex: 1 1 auto; min-width: 0;
+    display: flex; height: 30px; border-radius: 8px; overflow: hidden;
+    background: var(--panel2); border: 1px solid var(--line);
+  }
+  .gf { display: block; height: 100%; transition: width .6s ease; }
+  .gf.bl { background: linear-gradient(90deg, #1e6dff, #5b95ff); }
+  .gf.or { background: linear-gradient(90deg, #ffb45e, #ff8c1a); }
+  /* Only the gauge label centres itself ON the track; charts/settings
+     section headers share .gname and must stay in normal flow. */
+  .gbar .gname {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font-size: 11px; font-weight: 800; letter-spacing: 1.8px;
+    text-transform: uppercase; color: #fff; white-space: nowrap;
+    text-shadow: 0 1px 7px rgba(0,0,0,.9); pointer-events: none;
+  }
+  .gpct {
+    flex: 0 0 auto; width: 58px; font-size: 12px; color: var(--dim);
+    font-variant-numeric: tabular-nums; letter-spacing: .5px;
+  }
+  .gpct.r { text-align: right; }
+  .gpct b { font-size: 17px; font-weight: 800; }
+  .gpct b.bl { color: #6ea8ff; }
+  .gpct b.or { color: #ffb45e; }
+
+  /* ------------------------------------------------------ charts pane */
+  .mbody .gname {
+    font-size: 11px; font-weight: 800; letter-spacing: 1.8px;
+    text-transform: uppercase; color: var(--dim);
+    margin: 16px 0 9px;
+  }
+  .mbody .gname:first-child { margin-top: 2px; }
+  .rec { display: flex; align-items: center; gap: 16px; }
+  .rec .rw, .rec .rl { font-size: 26px; font-weight: 800; flex: 0 0 auto; }
+  .rec .rw { color: #6ea8ff; }
+  .rec .rl { color: #ffb45e; }
+  .rec .mid { flex: 1; text-align: center; }
+  .rec .pct { font-size: 17px; font-weight: 800; color: var(--txt); }
+  .recbar {
+    display: flex; height: 8px; border-radius: 5px; overflow: hidden;
+    background: var(--panel2); border: 1px solid var(--line); margin-top: 6px;
+  }
+  .recbar i { display: block; height: 100%; background: linear-gradient(90deg, #1e6dff, #5b95ff); }
+  .streaks {
+    display: flex; gap: 22px; font-size: 12px; color: var(--dim);
+    margin-top: 10px; flex-wrap: wrap;
+  }
+  .streaks b { color: var(--txt); font-variant-numeric: tabular-nums; }
+  .sparkbox {
+    background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px;
+  }
+  .sparkbox svg { display: block; width: 100%; height: auto; }
+  .mhint.tight { margin: 6px 0 0; font-size: 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 22px; }
+  .gitem {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 6px 2px; font-size: 13px; color: var(--dim);
+    border-bottom: 1px dashed var(--line);
+  }
+  .gitem b {
+    color: var(--txt); font-weight: 800; font-variant-numeric: tabular-nums;
+  }
+  .hlist {
+    max-height: 250px; overflow-y: auto;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--panel2);
+  }
+  .hrow {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 13px; font-size: 13px; border-bottom: 1px solid var(--line);
+  }
+  .hrow:last-child { border-bottom: 0; }
+  .chip {
+    flex: 0 0 auto; width: 24px; text-align: center; border-radius: 5px;
+    font-size: 12px; font-weight: 800; padding: 2px 0;
+  }
+  .chip.w { background: rgba(47,212,122,.15); color: #2fd47a; }
+  .chip.l { background: rgba(255,107,107,.14); color: #ff6b6b; }
+  .hrow .md { color: var(--dim); white-space: nowrap; }
+  .hrow .sc {
+    margin-left: auto; font-weight: 800; color: var(--txt);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .clrbar {
+    display: block; width: 100%; margin-top: 14px; padding: 13px;
+    background: var(--panel2); border: 1px dashed rgba(255,107,107,.45);
+    border-radius: 10px; color: #ff6b6b;
+    font-size: 12px; font-weight: 800; letter-spacing: 1.4px;
+    text-transform: uppercase; cursor: pointer; font-family: inherit;
+  }
+  .clrbar:hover { background: rgba(255,107,107,.1); }
+  .clrbar.arm {
+    border-style: solid; border-color: #ff6b6b;
+    background: rgba(255,107,107,.18);
+  }
+
+  /* fullscreen pane: stretch the charts across the whole screen */
+  .menu.full .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .menu.full .hlist { max-height: min(54vh, 520px); }
+  .menu.full .rec .rw, .menu.full .rec .rl { font-size: 34px; }
+  .menu.full .sparkbox svg { height: 240px; }
+
+  /* --------------------------------------------------- player card */
+  .pback { margin-bottom: 12px; }
+  .phead { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .pname { font-size: 18px; font-weight: 800; color: var(--txt); }
+  .mdim { font-size: 11px; font-weight: 700; letter-spacing: 1.2px;
+          text-transform: uppercase; color: var(--dim); }
+  .pf {
+    background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 13px 15px; font-size: 13px; color: var(--dim);
+  }
+  .pf b { color: var(--txt); }
+  .tbtn {
+    display: inline-block; margin-top: 11px; padding: 10px 17px;
+    background: linear-gradient(90deg, #1e6dff, #4b8bff); color: #fff;
+    font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase;
+    border: 0; border-radius: 9px; cursor: pointer; font-family: inherit;
+  }
+  .tbtn:hover { filter: brightness(1.12); }
+
+  /* player rows in the scoreboard are click targets */
+  #tables tbody tr[data-key] { cursor: pointer; }
+  #tables tbody tr[data-key]:hover td { background: rgba(255,255,255,.035); }
+  #tables tbody tr[data-key]:hover td.pn { color: #6ea8ff; }
+
+  .placeholder {
+    flex: 1 1 auto;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 14px; color: var(--dim);
+  }
+  .placeholder .big { font-size: 30px; font-weight: 700; color: var(--txt); letter-spacing: 1px; }
+  .placeholder .sm { font-size: 15px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="status"><span id="dot"></span><span id="state">Connecting…</span></div>
+  <div class="meta">
+    <span id="arena">—</span><span class="sep">•</span>
+    <span id="playlist">—</span>
+  </div>
+</header>
+
+<!-- Docked sidebar with the logo on top. Tabs come from the TABS registry in
+     the script below: future tabs only need an entry there (action =
+     navigate, render = pane). -->
+<div id="menu" class="menu">
+  <div class="rail">
+    <div class="brand">RL<b>LIVE</b></div>
+    <div class="mtabs" id="mtabs"></div>
+  </div>
+  <div class="mbody" id="mbody"></div>
+</div>
+
+<!-- live match -->
+<div id="live" class="hidden" style="display:contents">
+  <section id="score">
+    <!-- Left slot = YOUR team, always. Filled by renderMatch(). -->
+    <div class="team left blue" id="teamL">
+      <div>
+        <div class="tname" id="lname">Blue</div>
+        <div class="tsub" id="lsub"></div>
+      </div>
+      <div class="tval" id="lscore">0</div>
+    </div>
+
+    <div class="clock">
+      <div id="time">5:00</div>
+      <div id="ot">OVERTIME</div>
+      <div id="ball">BALL <b id="balls">—</b> mph</div>
+    </div>
+
+    <!-- Right slot = opponents. -->
+    <div class="team right orange" id="teamR">
+      <div>
+        <div class="tname" id="rname">Orange</div>
+        <div class="tsub" id="rsub"></div>
+      </div>
+      <div class="tval" id="rscore">0</div>
+    </div>
+  </section>
+
+  <!-- gauges: possession is MEASURED from Ball.TeamNum tick share; win
+       probability is a transparent Poisson model (see winProb below).
+       Full-width stacked bars; colours follow the TEAM, never the side. -->
+  <div class="gauges">
+    <div class="gauge">
+      <span class="gpct"><b id="wpL">50</b>%</span>
+      <div class="gbar">
+        <span class="gf bl" id="wpLf" style="width:50%"></span><span class="gf or" id="wpRf" style="width:50%"></span>
+        <span class="gname">Win Probability</span>
+      </div>
+      <span class="gpct r"><b id="wpR">50</b>%</span>
+    </div>
+    <div class="gauge">
+      <span class="gpct"><b id="poL">50</b>%</span>
+      <div class="gbar">
+        <span class="gf bl" id="poLf" style="width:50%"></span><span class="gf or" id="poRf" style="width:50%"></span>
+        <span class="gname">Ball Possession</span>
+      </div>
+      <span class="gpct r"><b id="poR">50</b>%</span>
+    </div>
+  </div>
+
+  <section id="tables">
+    <!-- Left panel = YOUR team; right panel = opponents. Class b/o is set
+         by renderMatch() so the colour follows the team, not the side. -->
+    <div class="panel b" id="panelL">
+      <h2 id="lh">Blue</h2>
+      <table>
+        <thead>
+          <tr id="lhrow">
+            <th>PLAYER</th><th>POINTS</th><th>GOALS</th><th>ASSISTS</th>
+            <th>SAVES</th><th id="lsh">SHOTS</th><th>TOUCHES</th><th id="ldm">DEMOS</th>
+          </tr>
+        </thead>
+        <tbody id="ltb"></tbody>
+      </table>
+      <div class="empty" id="le">Waiting for players…</div>
+    </div>
+
+    <div class="panel o" id="panelR">
+      <h2 id="rh">Orange</h2>
+      <table>
+        <thead>
+          <tr id="rhrow">
+            <th>PLAYER</th><th>POINTS</th><th>GOALS</th><th>ASSISTS</th>
+            <th>SAVES</th><th id="rsh">SHOTS</th><th>TOUCHES</th><th id="rdm">DEMOS</th>
+          </tr>
+        </thead>
+        <tbody id="rtb"></tbody>
+      </table>
+      <div class="empty" id="re">Waiting for players…</div>
+    </div>
+  </section>
+
+  <!-- match log: sits directly under the player scoreboard, newest at the
+       bottom; absorbs whatever vertical space the tables leave over -->
+  <section id="log">
+    <h3><span>Match Log</span><span id="logcount"></span></h3>
+    <div id="logbody"><span class="none">No events yet — play some ball.</span></div>
+  </section>
+</div>
+
+<!-- no match -->
+<div id="idle" class="placeholder">
+  <div class="big" id="idleBig">Waiting for Rocket League</div>
+  <div class="sm" id="idleSm">The tracker opens automatically when the game starts.</div>
+</div>
+
+<script>
+'use strict';
+
+const PLAYLISTS = {
+  0:'Casual', 1:'Duel', 2:'Doubles', 3:'Standard', 4:'Chaos', 6:'Private Match',
+  7:'Season', 8:'Exhibition', 9:'Training',
+  10:'Ranked Duel 1v1', 11:'Ranked Doubles 2v2', 12:'Ranked Solo Standard', 13:'Ranked Standard 3v3',
+  15:'Snow Day', 16:'Rocket Labs', 17:'Hoops', 18:'Rumble', 19:'Workshop',
+  20:'Training Editor', 21:'Custom Training', 22:'Tournament', 23:'Dropshot',
+  24:'LAN Match', 25:'Anniversary', 26:'FACEIT', 27:'Ranked Hoops', 28:'Ranked Rumble',
+  29:'Ranked Dropshot', 30:'Ranked Snow Day', 31:'Ghost Hunt', 32:'Beach Ball',
+  33:'Spike Rush', 34:'Auto Tournament', 35:'Rocket Labs', 37:'Rumble Shot',
+  38:'Heatseeker', 41:'Boomer Ball', 43:'Heatseeker Doubles', 44:'Winter Breakaway',
+  46:'Gridiron', 47:'Super Cube', 48:'Tactical Rumble', 49:'Spring Loaded',
+  50:'Speed Demon', 52:'Gotham City Rumble', 54:'Knockout', 61:'Ranked 4v4',
+};
+
+const $ = id => document.getElementById(id);
+let status = {};
+let state  = null;   // latest UpdateState payload
+const feed = [];
+
+/*
+ * Which team am I on? The Stats API never says directly, but every SPECTATOR
+ * field (Boost, Speed, bHasCar, bOnGround, ...) is only sent for players on
+ * YOUR team — or for everyone while you are spectating. So:
+ *
+ *   only blue carries them  -> you are blue
+ *   only orange carries them -> you are orange
+ *   both or neither          -> spectating / unknown, keep the last answer
+ *
+ * Your team always renders in the LEFT slot; opponents take the right.
+ */
+let myTeam = 0;
+
+function detectMyTeam(players) {
+  if (!Array.isArray(players)) return null;
+  const seen = { 0: false, 1: false };
+  for (const p of players) {
+    if (p.TeamNum !== 0 && p.TeamNum !== 1) continue;
+    if (typeof p.Boost === 'number' || typeof p.Speed === 'number' ||
+        typeof p.bHasCar === 'boolean') seen[p.TeamNum] = true;
+  }
+  if (seen[0] && !seen[1]) return 0;
+  if (seen[1] && !seen[0]) return 1;
+  return null;
+}
+
+/*
+ * Dropshot swaps two of the usual columns: instead of SHOTS and DEMOS the mode
+ * tracks DAMAGE (ball landed on a tile while the ball was in phase 1-2) and
+ * ULTRA DAMAGE (phase 3). Neither is a per-player UpdateState field — the
+ * official docs only list Shots/Demos/Touches/CarTouches — so they are counted
+ * from the StatfeedEvent accolades the game fires, keyed by Shortcut with a
+ * name-based fallback.
+ */
+const dmgD = {};   // 's<shortcut>' / 'n<name>' -> damage count
+const dmgU = {};   // 's<shortcut>' / 'n<name>' -> ultra damage count
+let dropshot = null;   // null until the first UpdateState picks the columns
+
+const DROPSHOT_PLAYLISTS = [23, 29];   // Dropshot, Ranked Dropshot
+
+function isDropshot(game) {
+  if (!game) return false;
+  if (DROPSHOT_PLAYLISTS.indexOf(game.PlaylistId) !== -1) return true;
+  // Private matches and exhibitions can carry a generic playlist id, but the
+  // arena is Core 707 in Dropshot and in nothing else.
+  return typeof game.Arena === 'string' && /core[\s_-]*707/i.test(game.Arena);
+}
+
+/* ------------------------------------------------------------ helpers */
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+/*
+ * Every name shown in a REAL match comes straight from the Stats API's
+ * `Name` field (the player's actual display name) — never from a placeholder
+ * list like the demo uses. This only covers the degenerate case where the API
+ * omits Name: we derive something honest from PrimaryId / Shortcut rather
+ * than printing "undefined" or a made-up name.
+ */
+function playerName(p) {
+  if (!p) return '???';
+  if (p.Name) return p.Name;
+  if (p.PrimaryId) {
+    const seg = String(p.PrimaryId).split('|');
+    if (seg[1]) return 'Player ' + seg[1];
+  }
+  if (p.Shortcut !== undefined && p.Shortcut !== null) return 'Player ' + p.Shortcut;
+  return '???';
+}
+
+/* Real team name for a team index, falling back to the canonical colours. */
+function teamName(t) {
+  const teams = (state && state.Game && state.Game.Teams) || [];
+  const team = teams.find(x => x.TeamNum === t);
+  return (team && team.Name) || (t === 0 ? 'Blue' : t === 1 ? 'Orange' : null);
+}
+
+function clock(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+const ARENA_NAMES = { BB: 'Basketball', Core707: 'Core 707' };
+
+function arenaName(a) {
+  if (!a) return '—';
+  const n = a.replace(/_P$/, '').replace(/^DA_/, '').replace(/_/g, ' ');
+  return ARENA_NAMES[n] || n;
+}
+
+/*
+ * The official docs claim Ball.Speed is uu/s, but live packets do NOT match
+ * that scale: a ball travelling 45-50 mph arrives as ~72-81, i.e. the value is
+ * already Rocket League's usual shot-speed scale in KPH (the community ball
+ * speed overlay reaches the same conclusion from live captures). The old
+ * uu/s conversion (x0.036) turned those into "1, 2, 3", so convert properly:
+ * mph = kph * 0.621371.
+ */
+const MPH_PER_KPH = 0.621371;
+const mph = kphVal => Math.round(kphVal * MPH_PER_KPH);
+
+/* ------------------------------------------------- Dropshot damage counts */
+
+function clearDamage() {
+  for (const k in dmgD) delete dmgD[k];
+  for (const k in dmgU) delete dmgU[k];
+}
+
+function dmgAdd(map, player, n) {
+  if (!player) return;
+  if (player.Shortcut !== undefined && player.Shortcut !== null)
+    map['s' + player.Shortcut] = (map['s' + player.Shortcut] || 0) + n;
+  if (player.Name) map['n' + player.Name] = (map['n' + player.Name] || 0) + n;
+}
+
+function dmgGet(map, player) {
+  if (!player) return 0;
+  if (player.Shortcut !== undefined && player.Shortcut !== null) {
+    const v = map['s' + player.Shortcut];
+    if (typeof v === 'number') return v;
+  }
+  return player.Name && typeof map['n' + player.Name] === 'number'
+    ? map['n' + player.Name] : 0;
+}
+
+/*
+ * Dropshot's two accolades. EventName is the asset name ("Damage") and Type is
+ * the localized display label ("Ultra Damage"), so matching both strings means
+ * a rename on either side — or a non-English client — still lands.
+ * Returns 0 = not damage, 1 = Damage, 2 = Ultra Damage.
+ */
+function damageKind(d) {
+  const blob = (String(d.EventName || '') + ' ' + String(d.Type || '')).toLowerCase();
+  if (blob.indexOf('damage') === -1) return 0;
+  return blob.indexOf('ultra') !== -1 ? 2 : 1;
+}
+
+/* SHOTS/DEMOS become DAMAGE/ULTRA DAMAGE in Dropshot, and only there. */
+function setColumns(ds) {
+  if (ds === dropshot) return;
+  dropshot = ds;
+  const a = ds ? 'DAMAGE' : 'SHOTS', b = ds ? 'ULTRA DAMAGE' : 'DEMOS';
+  for (const k of ['l', 'r']) {
+    $(k + 'sh').textContent = a;
+    $(k + 'dm').textContent = b;
+  }
+}
+
+/* ------------------------------------------------------------ status UI */
+
+function renderStatus() {
+  const dot = $('dot'), st = $('state');
+  const on = status.connected;
+  dot.classList.toggle('on', !!on);
+  st.textContent = status.detail || '—';
+
+  $('arena').textContent    = state ? arenaName(state.Game && state.Game.Arena) : '—';
+  $('playlist').textContent = state && state.Game
+    ? (PLAYLISTS[state.Game.PlaylistId] || ('Playlist ' + state.Game.PlaylistId))
+    : '—';
+
+  const showLive = status.hasMatch && state;
+  $('live').classList.toggle('hidden', !showLive);
+  $('idle').classList.toggle('hidden', !!showLive);
+  $('live').style.display = showLive ? 'contents' : 'none';
+
+  if (!showLive) {
+    $('idleBig').textContent = status.gameRunning
+      ? (status.connected ? 'Waiting for a match' : 'Connecting to Rocket League…')
+      : 'Waiting for Rocket League';
+    $('idleSm').textContent = status.gameRunning
+      ? 'Jump into a game and your stats will appear here.'
+      : 'The tracker opens automatically when the game starts.';
+  }
+}
+
+/* ----------------------------------------------------------- match UI */
+
+function renderMatch() {
+  if (!state) return;
+  const g = state.Game || {};
+  const teams = g.Teams || [];
+  const players = state.Players || [];
+
+  // Figure out which team is mine, then map sides -> teams. Left is always
+  // my team; right is always the opponents. detectMyTeam() returns null when
+  // the data can't tell (spectating, both teams carrying SPECTATOR fields),
+  // so we keep the previous answer instead of flickering the layout.
+  const detected = detectMyTeam(players);
+  if (detected !== null) myTeam = detected;
+
+  // Dropshot shows DAMAGE / ULTRA DAMAGE where other modes show SHOTS/DEMOS.
+  setColumns(isDropshot(g));
+
+  const sideOf = [
+    { team: myTeam,            side: 'L' },   // left  = mine
+    { team: 1 - myTeam,        side: 'R' },   // right = theirs
+  ];
+
+  for (const { team: t, side } of sideOf) {
+    const k = side.toLowerCase();              // lname, lscore, ltb, ...
+    const team = teams.find(x => x.TeamNum === t) || {};
+    const name = team.Name || (t === 0 ? 'Blue' : 'Orange');
+
+    // Side controls geometry (.left/.right), team controls colour (.b/.o).
+    const slot = $('team' + side);
+    slot.classList.toggle('blue',  t === 0);
+    slot.classList.toggle('orange', t === 1);
+
+    $(k + 'name').textContent = name;
+    $(k + 'sub').textContent  = '';
+    $(k + 'score').textContent = team.Score ?? 0;
+
+    const color = team.ColorPrimary ? '#' + team.ColorPrimary : null;
+    $(k + 'score').style.color = color || '';
+
+    const panel = $('panel' + side);
+    panel.classList.toggle('b', t === 0);
+    panel.classList.toggle('o', t === 1);
+    $(k + 'h').textContent = name;
+
+    const rows = players.filter(p => p.TeamNum === t)
+      .sort((a, b) => (b.Score ?? 0) - (a.Score ?? 0));
+
+    const tb = $(k + 'tb');
+    tb.innerHTML = rows.map(p => `
+      <tr data-key="${esc(p.PrimaryId || ('name:' + playerName(p)))}" data-name="${esc(playerName(p))}">
+        <td class="pn" title="${esc(playerName(p))}">${esc(playerName(p))}</td>
+        <td class="pts">${p.Score ?? 0}</td>
+        <td class="stat">${p.Goals ?? 0}</td>
+        <td class="stat">${p.Assists ?? 0}</td>
+        <td class="stat">${p.Saves ?? 0}</td>
+        <td class="stat">${dropshot ? dmgGet(dmgD, p) : (p.Shots ?? 0)}</td>
+        <td class="stat">${p.Touches ?? 0}</td>
+        <td class="stat">${dropshot ? dmgGet(dmgU, p) : (p.Demos ?? 0)}</td>
+      </tr>`).join('');
+
+    $(k + 'e').style.display = rows.length ? 'none' : 'block';
+    tb.style.display = rows.length ? '' : 'none';
+  }
+
+  const secs = g.TimeSeconds ?? 0;
+  const timeEl = $('time');
+  timeEl.textContent = clock(secs);
+  timeEl.classList.toggle('ot', !!g.bOvertime);
+  $('ot').classList.toggle('show', !!g.bOvertime);
+
+  $('balls').textContent = g.Ball && typeof g.Ball.Speed === 'number'
+    ? mph(g.Ball.Speed) : '—';
+}
+
+/* ----------------------------------------------------------- match log */
+
+const MAX_LOG = 300;          // hard cap so a long session can't grow forever
+let logSeq = 0;
+
+/*
+ * One GOAL entry per round. The game repeats the same goal up to three times
+ * on the wire — and in LIVE play the order is: a Statfeed 'Goal' accolade,
+ * a Statfeed 'OvertimeGoal' accolade (same goal again), then the live
+ * GoalScored that carries GoalSpeed (goal-replay echoes arrive with an EMPTY
+ * scorer — that was the phantom blue "Player 0" line). The first one logs,
+ * the rest are dropped until the next kickoff (RoundStarted) re-arms the log,
+ * EXCEPT that the live GoalScored may still upgrade the line in place with
+ * the speed the earlier accolade did not have.
+ */
+let goalLogged = false;
+let goalLine = -1;     // feed index of this round's GOAL entry
+let goalName = '';     // scorer name that entry was written with
+
+/*
+ * GoalSpeed rides on GoalScored. The docs call it uu/s, but live Ball.Speed
+ * in the same API proved to be kph — so: a value above 300 cannot be kph
+ * (the ball never travels that fast) and gets the uu/s -> kph treatment.
+ */
+function goalMph(v) {
+  if (typeof v !== 'number' || !(v > 0)) return null;
+  return Math.round(mph(v > 300 ? v * 0.036 : v));
+}
+
+/*
+ * Last known boost for a player, from the freshest UpdateState. The
+ * SPECTATOR Boost field only exists for players on your own team (or for
+ * everyone while spectating), so opponent goals simply log without it.
+ */
+function boostOf(p) {
+  if (!p || !state || !Array.isArray(state.Players)) return null;
+  let hit = null;
+  if (typeof p.Shortcut === 'number')
+    hit = state.Players.find(q => q.Shortcut === p.Shortcut) || null;
+  if (!hit && p.Name) hit = state.Players.find(q => q.Name === p.Name) || null;
+  return hit && typeof hit.Boost === 'number' ? hit.Boost : null;
+}
+
+function logGoal(name, team, speed, boost) {
+  if (!name) return;
+  const bits = [];
+  if (typeof boost === 'number') bits.push(`${boost} boost`);
+  const sp = goalMph(speed);
+  if (sp !== null) bits.push(`${sp} mph`);
+  const text = bits.length ? `${name} — ${bits.join(' — ')}` : name;
+
+  if (!goalLogged) {
+    goalLogged = true;
+    goalLine = feed.length;
+    goalName = name;
+    pushEvent('GOAL', text, team);
+    return;
+  }
+
+  /*
+   * Same goal again. Live order (captured from a real match): the Statfeed
+   * accolade logs FIRST, without GoalSpeed — so when the live GoalScored
+   * arrives it patches speed into that existing line instead of being
+   * deduped away. Never the reverse: a late accolade must not strip speed
+   * the line already carries.
+   */
+  const cur = goalLine >= 0 && goalLine < feed.length ? feed[goalLine] : null;
+  if (cur && cur.label === 'GOAL' && sp !== null && !/\d+ mph/.test(cur.text) &&
+      (cur.text === goalName || cur.text.startsWith(goalName + ' —'))) {
+    cur.text = text;
+    renderLog();
+  }
+}
+
+function matchStamp() {
+  // Prefer the in-game clock (feels like a real match log); fall back to wall
+  // time when no UpdateState has arrived yet.
+  if (state && state.Game && typeof state.Game.TimeSeconds === 'number') {
+    return clock(state.Game.TimeSeconds);
+  }
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function renderLog() {
+  const body = $('logbody');
+  body.innerHTML = feed.length
+    ? feed.map(e =>
+        `<div class="ev ${e.team === 0 ? 'b' : e.team === 1 ? 'o' : ''}">` +
+        `<span class="ts">${esc(e.ts)}</span>` +
+        `<span class="k">${esc(e.label)}</span>` +
+        `<span class="tx">${esc(e.text)}</span></div>`
+      ).join('')
+    : '<span class="none">No events yet — play some ball.</span>';
+  $('logcount').textContent = feed.length ? `${feed.length} entr${feed.length === 1 ? 'y' : 'ies'}` : '';
+
+  // Follow the newest entry, but only if the reader is already at (or near)
+  // the bottom — otherwise keep their scroll position so they can read up.
+  const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
+  if (nearBottom) body.scrollTop = body.scrollHeight;
+}
+
+function pushEvent(label, text, team) {
+  feed.push({ label, text, team, ts: matchStamp(), seq: logSeq++ });
+  if (feed.length > MAX_LOG) feed.splice(0, feed.length - MAX_LOG);
+  renderLog();
+}
+
+/* ---------------------------------------------------- gauges
+ * Ball possession is MEASURED: the API's Ball.TeamNum is "last team to
+ * touch", ticking with every ~30 Hz state update, so time-on-ball is just
+ * tick share. Win probability is NOT in the API - it is a small, honest
+ * Poisson model of the score, time remaining and each side's scoring rate,
+ * with a tied regulation resolved by an overtime goal race. Everything it
+ * uses is visible right here.
+ */
+const poss = { 0: 0, 1: 0 };
+function resetGauges() { poss[0] = 0; poss[1] = 0; }
+
+function poisson(k, lam) {
+  let f = 1;
+  for (let i = 2; i <= k; i++) f *= i;
+  return Math.exp(-lam) * Math.pow(lam, k) / f;
+}
+
+function winProb(g) {
+  const teams = (g && g.Teams) || [];
+  const score = n => { const t = teams.find(x => x.TeamNum === n); return t ? (t.Score || 0) : 0; };
+  const s = [score(0), score(1)];
+  const T = Math.max(0, Number(g.TimeSeconds) || 0);
+  const ot = !!g.bOvertime;
+
+  /* Goals/second per side: this match's scoring blended with a baseline of
+   * one goal per 200s weighted by ~10 minutes, so a lucky 2-minute spurt
+   * cannot read as a certain win. */
+  const elapsed = (ot ? 450 + T : 450 - T);
+  const prior = 600, base = 1 / 200;
+  const lam = [0, 1].map(i => (s[i] + base * prior) / (Math.max(0, elapsed) + prior));
+
+  if (!ot && T <= 0) {
+    if (s[0] !== s[1]) return s[0] > s[1] ? [1, 0] : [0, 1];   // regulation decided
+  }
+  if (ot || T <= 0) {              // sudden death: next goal wins (goal race)
+    const p = lam[0] / (lam[0] + lam[1]);
+    return [p, 1 - p];
+  }
+
+  /* Regulation left: double Poisson over the goals still to score. */
+  const e = [lam[0] * T, lam[1] * T];
+  let win = 0, tie = 0;
+  for (let i = 0; i <= 24; i++) {
+    const pi = poisson(i, e[0]);
+    if (pi < 1e-10 && i > e[0]) break;
+    for (let j = 0; j <= 24; j++) {
+      const pj = poisson(j, e[1]);
+      if (pj < 1e-10 && j > e[1]) break;
+      if (s[0] + i > s[1] + j) win += pi * pj;
+      else if (s[0] + i === s[1] + j) tie += pi * pj;
+    }
+  }
+  const otWin = e[0] + e[1] > 0 ? e[0] / (e[0] + e[1]) : 0.5;
+  const p0 = win + tie * otWin;
+  return [p0, 1 - p0];
+}
+
+function setGauge(tl, tr, bl, br, leftPct) {
+  const L = Math.max(0, Math.min(100, Math.round(leftPct)));
+  const R = 100 - L;
+  const text = (id, v) => { const el = $(id); if (el && el.textContent !== v) el.textContent = v; };
+  const width = (id, v) => { const el = $(id); if (el && el.style.width !== v) el.style.width = v; };
+  text(tl, String(L)); text(tr, String(R));
+  width(bl, L + '%');  width(br, R + '%');
+}
+
+/* Colours follow the TEAM, not the slot: the left bar is always YOUR team,
+ * so when you are orange the left fill and number must be orange. Called on
+ * every tick but only repaints when the side actually flips. */
+let gaugeLeftBlue = true;
+function paintGaugeSides() {
+  const leftBlue = myTeam !== 1;
+  if (leftBlue === gaugeLeftBlue) return;
+  gaugeLeftBlue = leftBlue;
+  const set = (id, blue) => {
+    const el = $(id);
+    if (!el) return;
+    el.classList.toggle('bl', blue);
+    el.classList.toggle('or', !blue);
+  };
+  set('wpLf', leftBlue);  set('poLf', leftBlue);
+  set('wpL',  leftBlue);  set('poL',  leftBlue);
+  set('wpRf', !leftBlue); set('poRf', !leftBlue);
+  set('wpR',  !leftBlue); set('poR',  !leftBlue);
+}
+
+function trackGauges(d) {
+  paintGaugeSides();
+  const g = d && d.Game;
+  if (!g) return;
+  const bt = g.Ball && g.Ball.TeamNum;
+  if (!g.bReplay && (bt === 0 || bt === 1)) poss[bt]++;   // replay ticks are stale
+
+  const left = myTeam === 1 ? 1 : 0, right = 1 - left;    // left = your team
+  const tot = poss[0] + poss[1];
+  const share = i => (tot ? poss[i] * 100 / tot : 50);
+  const p = winProb(g);
+
+  setGauge('poL', 'poR', 'poLf', 'poRf', share(left));
+  setGauge('wpL', 'wpR', 'wpLf', 'wpRf', p[left] * 100);
+}
+
+function handleGame(msg) {
+  const d = msg.data || {};
+  switch (msg.event) {
+    case 'UpdateState':
+      state = d;
+      renderMatch();
+      renderStatus();
+      trackGauges(d);
+      break;
+
+    case 'GoalScored': {
+      const s = d.Scorer;
+      // Goal-replay echoes carry no usable scorer (empty Name, Shortcut 0) —
+      // logging those produced the phantom blue "Player 0" entry.
+      if (d.bReplay || !s || (!s.Name && !s.PrimaryId)) break;
+      // First echo wins (dedup below); speed + boost ride along when the
+      // API provides them — the line degrades to whatever is known.
+      logGoal(playerName(s), typeof s.TeamNum === 'number' ? s.TeamNum : -1,
+              d.GoalSpeed, boostOf(s));
+      break;
+    }
+    case 'StatfeedEvent': {
+      const m = d.MainTarget;
+      // Dropshot tiles: count them per player so the DAMAGE / ULTRA DAMAGE
+      // columns can show them (they are not part of the UpdateState snapshot).
+      const kind = damageKind(d);
+      if (kind) {
+        dmgAdd(kind === 2 ? dmgU : dmgD, m, 1);
+        pushEvent(kind === 2 ? 'ULTRA DAMAGE' : 'DAMAGE',
+                  m ? playerName(m) : '', m ? m.TeamNum : -1);
+        if (state) renderMatch();   // no need to wait for the next tick
+        break;
+      }
+      // A goal accolade is the same goal again — route it through the dedup
+      // so it can never become a second GOAL line. Covers 'Goal',
+      // 'OvertimeGoal' and 'Overtime Goal'; "ShotOnGoal" must keep logging
+      // as a shot, not a goal (exact match only).
+      const ev = String(d.EventName || '');
+      if (/^(?:overtime ?)?goal$/i.test(ev) || /^(?:overtime ?)?goal$/i.test(String(d.Type || ''))) {
+        if (m && (m.Name || m.PrimaryId))
+          logGoal(playerName(m), typeof m.TeamNum === 'number' ? m.TeamNum : -1,
+                  d.GoalSpeed, boostOf(m));
+        break;
+      }
+      const label = (d.Type || d.EventName || 'STAT').toUpperCase();
+      pushEvent(label, m ? playerName(m) : '', m ? m.TeamNum : -1);
+      break;
+    }
+    case 'MatchEnded': {
+      const w = d.WinnerTeamNum;
+      const name = teamName(w);
+      pushEvent('MATCH', name ? `${name} wins` : 'Match over', w);
+      break;
+    }
+    case 'MatchInitialized':
+      // New match: wipe the previous one, then open the log with a marker.
+      feed.length = 0;
+      goalLogged = false;
+      clearDamage();
+      resetGauges();
+      pushEvent('MATCH', 'Match started', -1);
+      break;
+    case 'MatchDestroyed':
+      clearDamage(); goalLogged = false; resetGauges();
+      pushEvent('MATCH', 'Left match', -1);
+      break;
+    case 'RoundStarted':
+      goalLogged = false;              // kickoff re-arms the goal log
+      pushEvent('KICKOFF', '', -1);    // one per round — no goal duplication
+      break;
+    /* CrossbarHit is deliberately NOT logged: the game fires it constantly
+     * and there is no way to tell a real chance from a cosmetic rebound. */
+    case 'BoostPickup': {
+      /*
+       * FULL pads only (BoostType_Pill / 100 boost). Small 10-boost pads
+       * fire every couple of seconds and would drown the log. Default-deny:
+       * if the payload identifies neither the type nor the amount, skip it.
+       * Pickups made while a goal replay is playing are skipped as well.
+       */
+      const full = /pill/i.test(String(d.BoostType || '')) ||
+                   (typeof d.BoostAmount === 'number' && d.BoostAmount >= 100);
+      const p = d.Player;
+      if (full && !d.bReplay && p)
+        pushEvent('FULL TANK', playerName(p),
+                  typeof p.TeamNum === 'number' ? p.TeamNum : -1);
+      break;
+    }
+    case 'MatchPaused':   pushEvent('PAUSED', '', -1); break;
+    case 'MatchUnpaused': pushEvent('UNPAUSED', '', -1); break;
+    case 'ReplayCreated': pushEvent('REPLAY', d.FileName || 'Replay saved', -1); break;
+    case 'PlayerJoined':  pushEvent('JOIN', d.PlayerName || '', -1); break;
+    case 'PlayerLeft':    pushEvent('LEFT', d.PlayerName || '', -1); break;
+    case 'PodiumStart':   pushEvent('PODIUM', 'Match complete', -1); break;
+    default: break; // ignore ticks we don't render
+  }
+}
+
+/* ------------------------------------------------------------- network */
+
+const DEMO = location.search.includes('demo=1');
+
+const es = new EventSource('/events');
+es.onmessage = e => {
+  let m;
+  try { m = JSON.parse(e.data); } catch (_) { return; }
+  if (m.type === 'status') {
+    // In demo mode the server's real (idle) status must NOT clobber the
+    // simulated match — otherwise the moment SSE connects, hasMatch flips to
+    // false and the scoreboard is replaced by the "waiting" screen.
+    if (!DEMO) status = m.status;
+    renderStatus();
+  }
+  else if (m.type === 'game') {
+    // Demo pages exist for screenshots only: a live event would overwrite
+    // the seeded tables/log with whatever match happens to be running.
+    if (!DEMO) handleGame(m);
+  }
+};
+es.onerror = () => { $('state').textContent = 'Reconnecting…'; };
+
+renderStatus();
+
+/* --------------------------------------------------- docked sidebar
+ * Tab registry: every sidebar tab is ONE entry here, so future functionality
+ * plugs straight in. `action` tabs navigate (Scoreboard leaves fullscreen);
+ * `render` tabs fill the pane and open it fullscreen.
+ */
+const TABS = [
+  { id: 'scoreboard', label: 'Scoreboard', action: showScoreboard },
+  { id: 'charts',     label: 'Charts',     render: renderChartsPane },
+  { id: 'settings',   label: 'Settings',   render: renderSettingsPane },
+];
+
+const BG_KEY = 'rllive.bg';
+const BG_DEFAULT = '#0a0e13';
+const BG_SWATCHES = [
+  ['#0a0e13', 'Midnight'], ['#101827', 'Navy'],   ['#191423', 'Plum'],
+  ['#12190f', 'Forest'],   ['#20120e', 'Ember'],  ['#171717', 'Slate'],
+];
+
+function storeGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* no storage */ } }
+
+/* Restored before first paint; anything that is not a clean #rrggbb (old
+ * builds, tampered storage) silently falls back to the default. */
+const savedBg = storeGet(BG_KEY);
+let currentBg = /^#[0-9a-f]{6}$/i.test(savedBg || '') ? savedBg : BG_DEFAULT;
+
+function applyBg(v) {
+  const root = document.documentElement;
+  if (root && root.style && root.style.setProperty) root.style.setProperty('--bg', v);
+}
+function setBg(v) {
+  if (!/^#[0-9a-f]{6}$/i.test(String(v || ''))) return;
+  currentBg = v;
+  applyBg(v);
+  storeSet(BG_KEY, v);
+}
+applyBg(currentBg);
+
+function renderTabs() {
+  const host = $('mtabs');
+  const active = menuTab || 'scoreboard';   // the rail always shows a current tab
+  host.innerHTML = TABS.map(t => {
+    const dot = (t.id === 'settings' && updatePending())
+      ? '<span class="upd-dot" title="Update available"></span>' : '';
+    return `<button class="mtab${t.id === active ? ' on' : ''}" data-tab="${t.id}">${t.label}${dot}</button>`;
+  }).join('');
+  if (host.querySelectorAll) {            // real DOM; the test stub is inert
+    host.querySelectorAll('.mtab').forEach(btn =>
+      btn.addEventListener('click', () => selectTab(btn.dataset.tab)));
+  }
+}
+
+let menuTab = null;   // pane tab currently shown (null = scoreboard view)
+
+function selectTab(id, payload) {
+  const t = TABS.find(x => x.id === id);
+  if (!t) return;
+  menuTab = t.action ? null : id;
+  renderTabs();
+  if (t.action) { t.action(); return; }   // Scoreboard: back to the match view
+  $('menu').classList.add('full');        // pane tabs open fullscreen
+  t.render($('mbody'), payload);
+}
+
+/* Only the Scoreboard tab leaves fullscreen - charts and settings stay up
+ * until the user asks for the match view. */
+function showScoreboard() {
+  $('menu').classList.remove('full');
+  menuTab = null;
+  renderTabs();
+}
+
+/* ------------------------------------------------------------- settings
+ * ONE pane for display choice, launch window mode and appearance.
+ * Display/window settings live server-side (settings.json) because the
+ * SERVER is what spawns the tracker window; appearance stays in
+ * localStorage like before.
+ */
+const WINDOW_MODES = [
+  ['fullscreen', 'Full screen'],
+  ['borderless', 'Borderless'],
+  ['windowed',   'Windowed'],
+];
+
+function themeHTML() {
+  return `
+    <div class="mhint">Background colour — applies instantly and is remembered next launch.</div>
+    <div class="thm-row">
+      <input type="color" class="thm-pick" value="${currentBg}" aria-label="Background colour">
+      <span class="thm-hex">${currentBg}</span>
+      <button class="thm-btn thm-reset">Reset</button>
+    </div>
+    <div class="thm-sw">${BG_SWATCHES.map(([c, n]) =>
+      `<button class="thm-chip${c === currentBg ? ' on' : ''}" data-c="${c}" title="${n}" style="background:${c}"></button>`
+    ).join('')}</div>`;
+}
+
+function wireTheme(host) {
+  if (!host.querySelector) return;        // test harness: innerHTML is inert
+  host.querySelector('.thm-pick').addEventListener('input', e => {
+    setBg(e.target.value);
+    const hex = host.querySelector('.thm-hex');
+    if (hex) hex.textContent = currentBg; // no re-render: it would close the picker
+  });
+  host.querySelector('.thm-reset').addEventListener('click', () => {
+    setBg(BG_DEFAULT);
+    refreshTheme(host);
+  });
+  host.querySelectorAll('.thm-chip').forEach(chip =>
+    chip.addEventListener('click', () => {
+      setBg(chip.dataset.c);
+      refreshTheme(host);
+    }));
+}
+
+/* Re-mark the theme controls in place - never rebuild the whole pane, or
+ * the display/window sections above would be wiped out. */
+function refreshTheme(host) {
+  if (!host.querySelector) return;
+  const pick = host.querySelector('.thm-pick');
+  if (pick) pick.value = currentBg;
+  const hex = host.querySelector('.thm-hex');
+  if (hex) hex.textContent = currentBg;
+  host.querySelectorAll('.thm-chip').forEach(c =>
+    c.classList.toggle('on', c.dataset.c === currentBg));
+}
+
+function setNote(host, text) {
+  const n = host.querySelector && host.querySelector('#setNote');
+  if (n) n.textContent = text;
+}
+
+function renderSettingsPane(host) {
+  host.innerHTML = `
+    <div class="gname">Display</div>
+    <div id="setScr" class="mhint">Loading displays&hellip;</div>
+    <div class="gname">Window on launch</div>
+    <div class="opts" id="setModes">${WINDOW_MODES.map(([v, l]) =>
+      `<button class="opt" data-m="${v}">${l}</button>`).join('')}</div>
+    <div class="mhint tight" id="setNote">Applies the next time the tracker window opens.</div>
+    <button class="tbtn hidden" id="setApply">Apply now (reopens this window)</button>
+    <div class="gname">Appearance</div>
+    ${themeHTML()}
+    <div class="gname">Updates</div>
+    <div class="mhint" id="updStatus">Checking for updates&hellip;</div>
+    <button class="tbtn hidden" id="updBtn">Check for updates</button>
+    <div class="gname">Data</div>
+    <button class="clrbar" id="clrHist">Clear win/loss data</button>`;
+  wireTheme(host);
+  wireClearBar(host);
+  wireUpdates(host);
+  loadServerSettings(host);
+}
+
+function loadServerSettings(host) {
+  if (typeof fetch !== 'function') return;   // test harness: pane stays skeletal
+  fetch('/settings')
+    .then(r => r.json())
+    .then(j => {
+      if (menuTab !== 'settings') return;    // user moved on already
+      paintSettings(host, (j && j.settings) || {}, (j && j.screens) || []);
+    })
+    .catch(() => {
+      if (menuTab === 'settings')
+        setNote(host, 'Display settings unavailable — is the tracker server running?');
+    });
+}
+
+function paintSettings(host, st, screens) {
+  if (!host.querySelector) return;
+  if (!Array.isArray(screens)) screens = screens ? [screens] : [];
+
+  const scr = host.querySelector('#setScr');
+  if (scr) {
+    if (!screens.length) {
+      scr.textContent = 'No displays detected.';
+    } else {
+      const cur = Number.isInteger(st.resolved) ? st.resolved : -1;
+      scr.innerHTML = screens.map(s => `
+        <div class="scr${+s.i === cur ? ' on' : ''}" data-i="${+s.i}">
+          <b>${esc(s.name || ('Display ' + (+s.i + 1)))}</b>
+          <span class="mdim">${s.w} &times; ${s.h}${s.primary ? ' &middot; primary' : ''}</span>
+        </div>`).join('');
+      if (scr.querySelectorAll) scr.querySelectorAll('.scr').forEach(el =>
+        el.addEventListener('click', () => postSetting({ monitor: +el.dataset.i }, host)));
+    }
+  }
+
+  const mode = WINDOW_MODES.some(m => m[0] === st.mode) ? st.mode : 'borderless';
+  const opts = host.querySelectorAll('#setModes .opt');
+  if (opts) opts.forEach(b => {
+    b.classList.toggle('on', b.dataset.m === mode);
+    b.onclick = () => postSetting({ mode: b.dataset.m }, host);   // rebind on repaint
+  });
+
+  const ap = host.querySelector('#setApply');
+  if (ap) { ap.classList.remove('hidden'); ap.onclick = () => applyNow(host); }
+  setNote(host, 'Applies the next time the tracker window opens — or use Apply now.');
+}
+
+function postSetting(patch, host) {
+  if (typeof fetch !== 'function') return;
+  fetch('/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  })
+    .then(r => r.json())
+    .then(j => {
+      if (menuTab !== 'settings') return;
+      paintSettings(host, (j && j.settings) || {}, (j && j.screens) || []);
+      setNote(host, j && j.ok
+        ? 'Saved — applies the next time the tracker window opens.'
+        : 'That display is no longer available.');
+    })
+    .catch(() => setNote(host, 'Could not save — is the tracker server running?'));
+}
+
+/* Kill the tracker window (its dedicated profile only) and open it again
+ * with the saved display + window mode. The page dies with the window and
+ * comes back in the fresh one. */
+function applyNow(host) {
+  setNote(host, 'Reopening the tracker window…');
+  fetch('/apply', { method: 'POST' }).catch(() =>
+    setNote(host, 'Could not reopen — is the tracker server running?'));
+}
+
+/* ---------------------------------------------------- charts + players
+ * Match history comes from the server (real matches, history.json) or from
+ * the DEMO_HISTORY seed (previews). Every aggregation lives here so both
+ * paths run the exact same maths.
+ */
+function isDemo() { return /[?&]demo=1/.test(location.search); }
+
+function pidOf(p) { return p.id || ('name:' + (p.name || '?')); }
+
+let historyCleared = false;   // clear-bar pressed this session
+
+function fetchHistory(cb) {
+  if (historyCleared) return cb([]);               // this session's charts are empty now
+  if (isDemo()) return cb(DEMO_HISTORY);
+  if (typeof fetch !== 'function') return cb(null);   // test harness: no fetch
+  fetch('/history')
+    .then(r => r.json())
+    .then(j => cb((j && j.matches) || []))
+    .catch(() => cb(null));
+}
+
+/* Clear win/loss data: empties the charts for this session AND the server's
+ * history.json (real matches only - the demo seed lives in memory). Called
+ * from the Settings pane's clear bar; the charts re-fetch on next open.
+ * The server REFUSES a bare POST - it must see {"confirm":"CLEAR"} (the
+ * safeguard added after an accidental wipe), and it keeps a backup copy. */
+function clearWinLoss() {
+  historyCleared = true;
+  if (!isDemo() && typeof fetch === 'function')
+    fetch('/clear-history', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: 'CLEAR' }),
+    }).catch(() => {});
+  if (menuTab === 'charts') renderChartsPane($('mbody'));
+}
+
+/* Local progress line: result points, a little bigger for bigger margins.
+ * This is a LOCAL rating from wins and losses only - not anyone's real MMR,
+ * and the pane says so. */
+function ratingSeries(matches) {
+  let r = 1000;
+  return matches.map(m => {
+    if (m.won === null || m.won === undefined) return r;
+    const mine = (m.teams || []).find(t => t.n === m.myTeam);
+    const opp  = (m.teams || []).find(t => t.n !== m.myTeam);
+    const margin = Math.abs((mine ? mine.score : 0) - (opp ? opp.score : 0));
+    r += (m.won ? 1 : -1) * (15 + Math.min(margin, 5) * 3);
+    return r;
+  });
+}
+
+function record(matches) {
+  let w = 0, l = 0, cur = 0, best = 0;
+  for (const m of matches) {                  // matches are oldest-first
+    if (m.won === true) { w++; cur = cur > 0 ? cur + 1 : 1; best = Math.max(best, cur); }
+    else if (m.won === false) { l++; cur = cur < 0 ? cur - 1 : -1; }
+  }
+  const decided = w + l;
+  return { w, l, decided, best, cur, pct: decided ? Math.round(w * 100 / decided) : 0 };
+}
+
+function sparkSVG(matches) {
+  const vals = ratingSeries(matches);
+  if (vals.length < 2) return '';
+  const W = 600, H = 110, pad = 10;
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const span = (max - min) || 1;
+  const x = i => pad + i * (W - 2 * pad) / (vals.length - 1);
+  const y = v => H - pad - (v - min) * (H - 2 * pad) / span;
+  const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const dots = matches.map((m, i) =>
+    (m.won === null || m.won === undefined) ? '' :
+    `<circle cx="${x(i).toFixed(1)}" cy="${y(vals[i]).toFixed(1)}" r="3.5" ` +
+    `fill="${m.won ? '#2fd47a' : '#ff6b6b'}" />`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}">
+    <polyline points="${pts}" fill="none" stroke="#4b8bff" stroke-width="2"
+      stroke-linejoin="round" />${dots}</svg>`;
+}
+
+/* Aggregates for ONE player key across the shared match list. The key is
+ * the platform PrimaryId when known, 'name:<display name>' otherwise. */
+function playerStats(matches, key) {
+  const out = { together: 0, withW: 0, withL: 0, vsW: 0, vsL: 0,
+                goals: 0, assists: 0, saves: 0, shots: 0,
+                scoreSum: 0, best: 0 };
+  for (const m of matches) {
+    const p = (m.players || []).find(x => pidOf(x) === key);
+    if (!p) continue;
+    out.together++;
+    const sameTeam = p.team === m.myTeam;
+    if (m.won === true)      { if (sameTeam) out.withW++; else out.vsW++; }
+    else if (m.won === false){ if (sameTeam) out.withL++; else out.vsL++; }
+    out.goals   += p.goals   || 0;
+    out.assists += p.assists || 0;
+    out.saves   += p.saves   || 0;
+    out.shots   += p.shots   || 0;
+    out.scoreSum+= p.score   || 0;
+    out.best = Math.max(out.best, p.score || 0);
+  }
+  out.avg = out.together ? Math.round(out.scoreSum / out.together) : 0;
+  return out;
+}
+
+function buildTrackerUrl(primaryId) {
+  const seg = String(primaryId || '').split('|');
+  const platform = (seg[0] || '').toLowerCase();
+  const id = seg[1] || '';
+  if (!/^(epic|steam|psn|xbox|switch)$/.test(platform) || !id) return null;
+  return `https://rocketleague.tracker.gg/rocket-league/profile/${platform}/${id}`;
+}
+function platformOf(primaryId) {
+  const p = String(primaryId || '').split('|')[0] || '';
+  return p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : '';
+}
+
+function chartsHTML(matches) {
+  if (!matches.length)
+    return '<div class="mhint">No matches tracked yet - play a match and it lands here.</div>';
+
+  const rec = record(matches);
+  const teamTot = k => matches.reduce((s, m) => s +
+    (m.players || []).filter(p => p.team === m.myTeam)
+      .reduce((a, p) => a + (p[k] || 0), 0), 0);
+  const possAvg = Math.round(matches.reduce((s, m) => {
+    const a = (m.poss || [])[0] || 0, b = (m.poss || [])[1] || 0;
+    return s + (a + b ? a * 100 / (a + b) : 50);
+  }, 0) / matches.length);
+
+  const rows = matches.slice().reverse().slice(0, 40).map(m => {
+    const mine = (m.teams || []).find(t => t.n === m.myTeam);
+    const opp  = (m.teams || []).find(t => t.n !== m.myTeam);
+    const a = (m.poss || [])[0] || 0, b = (m.poss || [])[1] || 0;
+    const mineTicks = m.myTeam === 1 ? b : a;
+    const pct = a + b ? Math.round(mineTicks * 100 / (a + b)) : 50;
+    const cls = m.won === true ? 'w' : m.won === false ? 'l' : '';
+    const chip = m.won === true ? 'W' : m.won === false ? 'L' : '-';
+    const d = new Date(m.endedAt);
+    const when = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) +
+      ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    return `<div class="hrow">
+      <span class="chip ${cls}">${chip}</span>
+      <span class="md">${esc(when)}</span>
+      <span class="md">${esc(PLAYLISTS[m.playlist] || 'Match')}</span>
+      <span class="md">${pct}% poss</span>
+      <span class="sc">${mine ? mine.score : 0}-${opp ? opp.score : 0}</span>
+    </div>`;
+  }).join('');
+
+  const curStreak = rec.cur > 0 ? rec.cur + ' W' : rec.cur < 0 ? (-rec.cur) + ' L' : '-';
+
+  return `
+  <div class="gname">Record</div>
+  <div class="rec">
+    <span class="rw">${rec.w} W</span>
+    <span class="mid">
+      <span class="pct">${rec.pct}%</span>
+      <span class="recbar"><i style="width:${rec.pct}%"></i></span>
+    </span>
+    <span class="rl">${rec.l} L</span>
+  </div>
+  <div class="streaks">
+    <span>Best streak <b>${rec.best}</b></span>
+    <span>Current <b>${curStreak}</b></span>
+    <span>Possession <b>${possAvg}%</b></span>
+  </div>
+  <div class="gname">Progress</div>
+  <div class="sparkbox">${sparkSVG(matches)}</div>
+  <div class="mhint tight">Local rating from results only - not your real MMR.</div>
+  <div class="gname">Team totals</div>
+  <div class="grid">
+    <div class="gitem">Matches <b>${matches.length}</b></div>
+    <div class="gitem">Avg team score <b>${Math.round(teamTot('score') / matches.length)}</b></div>
+    <div class="gitem">Goals <b>${teamTot('goals')}</b></div>
+    <div class="gitem">Assists <b>${teamTot('assists')}</b></div>
+    <div class="gitem">Saves <b>${teamTot('saves')}</b></div>
+    <div class="gitem">Shots <b>${teamTot('shots')}</b></div>
+    <div class="gitem">Touches <b>${teamTot('touches')}</b></div>
+    <div class="gitem">Demos <b>${teamTot('demos')}</b></div>
+  </div>
+  <div class="gname">Match history</div>
+  <div class="hlist">${rows}</div>`;
+}
+
+function renderChartsPane(host, payload) {
+  if (payload && payload.player) return renderPlayerPane(host, payload.player);
+  host.innerHTML = '<div class="mhint">Loading match history...</div>';
+  fetchHistory(matches => {
+    if (menuTab !== 'charts') return;          // user moved on already
+    if (matches === null) {
+      host.innerHTML = '<div class="mhint">History unavailable - is the tracker server running?</div>';
+      return;
+    }
+    host.innerHTML = chartsHTML(matches);
+  });
+}
+
+/* Clear win/loss bar (lives at the bottom of the Settings pane): first click
+ * arms ("this cannot be undone"), second click clears. */
+function wireClearBar(host) {
+  const clr = host.querySelector && host.querySelector('#clrHist');
+  if (!clr) return;
+  let armed = false, armTimer = null;
+  clr.addEventListener('click', () => {
+    if (!armed) {
+      armed = true;
+      clr.textContent = 'Click again to confirm - this cannot be undone';
+      clr.classList.add('arm');
+      armTimer = setTimeout(() => {
+        armed = false;
+        clr.textContent = 'Clear win/loss data';
+        clr.classList.remove('arm');
+      }, 4000);
+      return;
+    }
+    clearTimeout(armTimer);
+    clearWinLoss();
+    clr.textContent = 'Cleared';
+    clr.classList.remove('arm');
+    armTimer = setTimeout(() => { clr.textContent = 'Clear win/loss data'; }, 2500);
+  });
+}
+
+/* ---------------------------------------------------------------- updates
+ * Settings pane's Updates section: a quiet check on every launch tells us
+ * whether UPDATE_REPO has a newer release; the section shows the verdict
+ * and the button does a two-step install (arm -> confirm), mirroring the
+ * clear bar. The sidebar Settings tab gets a dot while an update waits. */
+let updateInfo = null;   // last /update/check response (null = not checked yet)
+
+function checkUpdate(cb) {
+  if (typeof fetch !== 'function') { if (cb) cb(null); return; }
+  fetch('/update/check')
+    .then(r => r.json())
+    .then(j => { updateInfo = j || null; renderTabs(); if (cb) cb(updateInfo); })
+    .catch(() => { updateInfo = { ok: false, reason: 'offline' }; if (cb) cb(updateInfo); });
+}
+
+function updatePending() {
+  return !!(updateInfo && updateInfo.ok && updateInfo.update);
+}
+
+function paintUpdateStatus(host) {
+  const st = host.querySelector && host.querySelector('#updStatus');
+  const btn = host.querySelector && host.querySelector('#updBtn');
+  if (!st) return;
+  if (!updateInfo) { st.textContent = 'Checking for updates…'; return; }
+  if (updateInfo.ok && updateInfo.update) {
+    st.textContent = `Version ${updateInfo.latest} is available (you have ${updateInfo.current}).`;
+    if (btn) { btn.textContent = `Update to ${updateInfo.latest} (restarts the tracker)`; btn.classList.remove('hidden'); }
+  } else if (updateInfo.ok) {
+    st.textContent = `You're up to date (v${updateInfo.current}).`;
+    if (btn) { btn.textContent = 'Check again'; btn.classList.remove('hidden'); }
+  } else if (updateInfo.reason === 'no-source') {
+    st.textContent = `v${updateInfo.current || ''} — no update source configured.`;
+    if (btn) btn.classList.add('hidden');
+  } else {
+    st.textContent = 'Update check failed — are you online?';
+    if (btn) { btn.textContent = 'Check again'; btn.classList.remove('hidden'); }
+  }
+}
+
+function wireUpdates(host) {
+  const btn = host.querySelector && host.querySelector('#updBtn');
+  if (!btn) return;                        // test harness: pane stays skeletal
+  let armed = false, armTimer = null;
+  const disarm = (label) => {
+    armed = false;
+    clearTimeout(armTimer);
+    btn.textContent = label;
+    btn.classList.remove('arm');
+  };
+  btn.addEventListener('click', () => {
+    if (!updatePending()) { paintUpdateStatus(host); checkUpdate(() => paintUpdateStatus(host)); return; }
+    if (!armed) {
+      armed = true;
+      btn.textContent = `Click again to confirm — restarts and installs v${updateInfo.latest}`;
+      btn.classList.add('arm');
+      armTimer = setTimeout(() => disarm(`Update to ${updateInfo.latest} (restarts the tracker)`), 5000);
+      return;
+    }
+    clearTimeout(armTimer);
+    armed = false;
+    btn.disabled = true;
+    btn.textContent = 'Downloading update…';
+    fetch('/update/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: 'UPDATE' }),
+    })
+      .then(r => r.json())
+      .then(j => {
+        if (!(j && j.ok)) throw new Error((j && j.reason) || 'refused');
+        const st = host.querySelector && host.querySelector('#updStatus');
+        if (st) st.textContent = `Updated to v${j.latest} — the tracker is restarting…`;
+        /* The server swaps files then exits; poll until it answers again,
+         * then reload onto the fresh code. */
+        let tries = 0;
+        const poll = setInterval(() => {
+          tries++;
+          fetch('/update/check')
+            .then(r => r.json())
+            .then(() => { clearInterval(poll); location.reload(); })
+            .catch(() => { if (tries > 30) { clearInterval(poll); btn.disabled = false; btn.textContent = 'Update failed — check the log'; } });
+        }, 2000);
+      })
+      .catch(e => {
+        btn.disabled = false;
+        btn.textContent = 'Retry update';
+        const st = host.querySelector && host.querySelector('#updStatus');
+        if (st) st.textContent = `Update failed: ${e && e.message || 'unknown error'} — nothing was changed.`;
+      });
+  });
+  paintUpdateStatus(host);
+  if (!updateInfo) checkUpdate(() => { if (menuTab === 'settings') paintUpdateStatus(host); });
+}
+
+function renderPlayerPane(host, player) {
+  host.innerHTML =
+    `<button class="thm-btn pback">&larr; All charts</button>
+     <div class="phead"><span class="pname">${esc(player.name)}</span>
+       <span class="mdim">${esc(player.id ? platformOf(player.id) : '')}</span></div>
+     <div class="mhint">Loading...</div>`;
+
+  fetchHistory(matches => {
+    if (menuTab !== 'charts') return;
+    if (matches === null) {
+      host.innerHTML = '<div class="mhint">History unavailable - is the tracker server running?</div>';
+      return;
+    }
+
+    const s = playerStats(matches, player.key);
+    const turl = player.id ? buildTrackerUrl(player.id) : null;
+    const vsLine = (s.vsW + s.vsL)
+      ? `<div class="gitem">Against each other <b>${s.vsW}-${s.vsL}</b></div>` : '';
+
+    host.innerHTML =
+      `<button class="thm-btn pback">&larr; All charts</button>
+       <div class="phead"><span class="pname">${esc(player.name)}</span>
+         <span class="mdim">${esc(player.id ? platformOf(player.id) : '')}</span></div>
+       <div class="gname">Together</div>
+       <div class="grid">
+         <div class="gitem">Matches together <b>${s.together}</b></div>
+         <div class="gitem">Record with them <b>${s.withW}-${s.withL}</b></div>
+         ${vsLine}
+         <div class="gitem">Avg score <b>${s.avg}</b></div>
+         <div class="gitem">Best score <b>${s.best}</b></div>
+         <div class="gitem">Goals <b>${s.goals}</b></div>
+         <div class="gitem">Assists <b>${s.assists}</b></div>
+         <div class="gitem">Saves <b>${s.saves}</b></div>
+         <div class="gitem">Shots <b>${s.shots}</b></div>
+       </div>
+       <div class="gname">tracker.gg</div>
+       <div class="pf">
+         <div id="tlive">Fetching live rank...</div>
+         ${turl ? '<button class="tbtn" id="topen">Open profile on tracker.gg</button>'
+                : '<div class="mdim">No platform ID for this player (demo match).</div>'}
+       </div>`;
+
+    const back = host.querySelector && host.querySelector('.pback');
+    if (back) back.addEventListener('click', () => selectTab('charts'));
+
+    const openBtn = host.querySelector && host.querySelector('#topen');
+    if (openBtn && turl) openBtn.addEventListener('click', () => {
+      window.open(turl, '_blank', 'noopener');
+    });
+
+    /* Live pull: best-effort - tracker.gg blocks non-browser clients, so the
+     * "blocked" text below is the expected result today. */
+    const liveEl = host.querySelector && host.querySelector('#tlive');
+    if (liveEl && turl && typeof fetch === 'function') {
+      const seg = String(player.id).split('|');
+      fetch(`/tracker?platform=${encodeURIComponent(seg[0].toLowerCase())}&id=${encodeURIComponent(seg[1])}`)
+        .then(r => r.json())
+        .then(j => {
+          if (menuTab !== 'charts' || !liveEl.isConnected) return;
+          liveEl.innerHTML = j && j.ok
+            ? `${j.rank ? 'Rank <b>' + esc(String(j.rank)) + '</b>' : ''}` +
+              `${j.mmr !== null && j.mmr !== undefined ? ' &middot; <b>' + esc(String(j.mmr)) + '</b> MMR' : ''}` +
+              `${j.wins !== null && j.wins !== undefined ? ' &middot; <b>' + esc(String(j.wins)) + '</b> wins' : ''}`
+            : 'Live stats blocked by tracker.gg right now - use the button.';
+        })
+        .catch(() => {
+          if (liveEl.isConnected) liveEl.textContent = 'Live stats unavailable - use the button.';
+        });
+    } else if (liveEl) {
+      liveEl.textContent = turl ? 'Live stats unavailable - use the button.'
+                                : 'Local stats only.';
+    }
+  });
+}
+
+/* Clicking a player anywhere in the scoreboard opens their card
+ * inside the Charts tab. */
+function openPlayer(key, name) {
+  selectTab('charts', { player: { key, name } });
+}
+
+/* Demo preview history: seven plausible matches (5-2) with the demo roster,
+ * so the Charts tab has something to show in screenshots without a server.
+ * The LCG seed keeps every screenshot identical between regenerations. */
+const DEMO_HISTORY = (() => {
+  const plan = [
+    { ago: 0, won: true,  gf: 4, ga: 1, pl: 11, poss: 62 },
+    { ago: 1, won: true,  gf: 3, ga: 2, pl: 11, poss: 55 },
+    { ago: 2, won: false, gf: 2, ga: 3, pl: 10, poss: 47 },
+    { ago: 3, won: true,  gf: 5, ga: 0, pl: 23, poss: 71 },
+    { ago: 4, won: true,  gf: 3, ga: 2, pl: 11, poss: 53 },
+    { ago: 6, won: false, gf: 1, ga: 4, pl: 12, poss: 41 },
+    { ago: 7, won: true,  gf: 4, ga: 3, pl: 11, poss: 58 },
+  ];
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  return plan.map((m, i) => {
+    const mk = (name, team, goals) => ({
+      name, id: null, team,
+      score: goals * 100 + Math.floor(rnd() * 150),
+      goals, assists: Math.floor(rnd() * 3), saves: Math.floor(rnd() * 3),
+      shots: goals + Math.floor(rnd() * 4), touches: 20 + Math.floor(rnd() * 30),
+      demos: Math.floor(rnd() * 3),
+    });
+    return {
+      id: 'demo' + i,
+      endedAt: new Date(Date.now() - m.ago * 864e5 - i * 36e5).toISOString(),
+      playlist: m.pl, arena: 'Stadium_P', timeLeft: 0, overtime: false,
+      winner: m.won ? 0 : 1, myTeam: 0, won: m.won,
+      teams: [ { n: 0, name: 'Blue',   score: m.gf, color: '1E6DFF' },
+               { n: 1, name: 'Orange', score: m.ga, color: 'FF8C1A' } ],
+      players: [
+        mk('Nova',     0, Math.min(m.gf, 2)),
+        mk('TeamMate', 0, Math.max(0, m.gf - 2)),
+        mk('Rival_1',  1, Math.min(m.ga, 2)),
+        mk('Rival_2',  1, Math.max(0, m.ga - 1)),
+      ],
+      poss: [m.poss * 10, (100 - m.poss) * 10],
+    };
+  });
+})();
+
+renderTabs();   // the sidebar ships with its tabs already painted
+
+/* Quiet update check on launch: no dialog, just a dot on the Settings tab
+ * (and the full status inside Settings). Failures stay silent on purpose -
+ * a tracker must never nag about the network. */
+if (typeof fetch === 'function') setTimeout(() => checkUpdate(), 1500);
+
+/* ?menu=charts / ?menu=theme opens that pane directly - used for UI shots. */
+const menuArg = /[?&]menu=([a-z]+)/.exec(location.search);
+if (menuArg) selectTab(menuArg[1]);
+/* ?player=Nova jumps straight to a player card (demo previews). */
+const playerArg = /[?&]player=([^&]+)/.exec(location.search);
+if (playerArg) {
+  const n = decodeURIComponent(playerArg[1]);
+  openPlayer('name:' + n, n);
+}
+
+/* One delegated listener: rows are re-rendered every tick, so bind once. */
+const tablesEl = $('tables');
+if (tablesEl && tablesEl.addEventListener) {
+  tablesEl.addEventListener('click', e => {
+    const t = e.target;
+    const tr = t && t.closest ? t.closest('tr[data-key]') : null;
+    if (!tr) return;
+    openPlayer(tr.getAttribute('data-key'), tr.getAttribute('data-name') || '');
+  });
+}
+
+/* ---------------------------------------------------- demo mode (?demo=1) */
+
+if (DEMO) {
+  status = { gameRunning: true, connected: true, hasMatch: true, phase: 'live', detail: 'Live (demo)' };
+  let t = 300, blue = 2, orange = 1;
+
+  // ?demo=1&players=1 -> 1v1, =3 -> 3v3 (default 2 -> 2v2), =4 -> 4v4.
+  // Lets the adaptive table/log sizing be checked for every roster size.
+  const pm = /[?&]players=(\d)/.exec(location.search);
+  const PER = pm ? Math.min(4, Math.max(1, +pm[1])) : 2;
+
+  // ?mode=snowday|hoops|dropshot previews an extra mode. Snow Day and Hoops
+  // are ordinary 3v3-shaped matches, so only the playlist/arena labels change;
+  // Dropshot is the one mode that swaps the SHOTS/DEMOS columns.
+  const MODES = {
+    snowday:  { id: 15, arena: 'Stadium_P' },
+    hoops:    { id: 17, arena: 'BB_P' },
+    dropshot: { id: 23, arena: 'Core707_P' },
+  };
+  const MODE = MODES[(/[?&]mode=(\w+)/.exec(location.search) || [])[1]] || null;
+
+  // ?side=orange previews the layout when you are playing orange: since both
+  // demo teams carry Boost, detection can't tell, so we seed the answer.
+  if (/[?&]side=orange/.test(location.search)) myTeam = 1;
+  const mk = (n, team, g, a, s, sh, ti, d, boost, shortcut) =>
+    ({ Name: n, Shortcut: shortcut, TeamNum: team, Boost: boost,
+       Score: g * 100 + a * 50 + s * 50 + sh * 20 + d * 25,
+       Goals: g, Assists: a, Saves: s, Shots: sh, Touches: ti, Demos: d });
+
+  const RNAMES = ['Rival_1', 'Rival_2', 'Orange_3', 'Orange_4'];
+
+  /* The demo roster must follow MY team, not hardcode blue. With
+     ?side=orange the first player is an orange player and lands in the left
+     panel — exactly what a real orange-side match looks like. The demo never
+     substitutes a "You" label for a name: real matches always show the API's
+     own display names, and the preview does the same. */
+  const COL = t => (t === 0 ? 'Blue' : 'Orange');
+  const roster = () => {
+    const out = [];
+    const mine = myTeam, theirs = 1 - myTeam;
+    // Clamp every stat at 0 — a 4v4 index of 3 must not produce -1 goals.
+    for (let i = 0; i < PER; i++)
+      out.push(mk(i === 0 ? 'Nova' : i === 1 ? 'TeamMate'
+                          : `${COL(mine)}_${i + 1}`,
+                  mine, Math.max(0, 2 - i), i % 2, i % 3,
+                  Math.max(0, 5 - i), Math.max(4, 34 - i * 4), i % 2,
+                  Math.max(0, 47 - i * 11), i + 1));
+    for (let i = 0; i < PER; i++)
+      out.push(mk(i === 0 ? RNAMES[0] : i === 1 ? RNAMES[1]
+                          : `${COL(theirs)}_${i + 1}`,
+                  theirs, 1, i % 2, Math.max(0, 2 - (i % 3)),
+                  Math.max(1, 4 - i), Math.max(5, 31 - i * 3), (i + 1) % 2,
+                  Math.max(0, 88 - i * 22), PER + i + 1));
+    return out;
+  };
+
+  // Feed through handleGame (not straight to renderMatch) so the demo
+  // exercises the real UpdateState -> GoalScored path. tick() runs once
+  // immediately so the page is never blank on first paint — this also lets a
+  // headless screenshot capture a complete frame.
+  const tick = () => {
+    t = t > 0 ? t - 1 : 300;
+    handleGame({ event: 'UpdateState', data: {
+      MatchGuid: 'DEMO',
+      Players: roster(),
+      Game: {
+        Teams: [
+          { Name: 'Blue',   TeamNum: 0, Score: blue,   ColorPrimary: '1E6DFF' },
+          { Name: 'Orange', TeamNum: 1, Score: orange, ColorPrimary: 'FF8C1A' },
+        ],
+        PlaylistId: MODE ? MODE.id
+                        : PER === 1 ? 10 : PER === 3 ? 13 : PER === 4 ? 61 : 11,
+        TimeSeconds: t, bOvertime: false,
+        Ball: { Speed: 30 + Math.random() * 140, TeamNum: Math.random() < 0.5 ? 0 : 1 },  // kph, like live packets
+        Arena: MODE ? MODE.arena : 'Stadium_P', bReplay: false,
+      },
+    }});
+  };
+  tick();
+  setInterval(tick, 1000);
+
+  // Seed the log immediately so first paint is complete, then keep one goal
+  // on a timer so the demo still feels alive. Names, shortcuts AND teams come
+  // from the actual roster, so an orange-side demo colours its entries orange.
+  const s0 = roster()[0];                 // first player on my team
+  const s1 = PER > 1 ? roster()[1] : s0;  // 2nd team-mate, if any
+  const o0 = roster()[PER];               // first opponent
+
+  // A real goal hits the wire THREE times: the live GoalScored, a goal-replay
+  // echo whose Scorer comes back empty (that was the phantom blue "Player 0"
+  // line), and a Statfeed goal accolade. Seed all three so the preview proves
+  // the log collapses them into ONE GOAL line with scorer, boost and speed.
+  const goalWave = who => {
+    handleGame({ event: 'RoundStarted', data: { MatchGuid: 'DEMO' } });  // kickoff re-arms
+    handleGame({ event: 'GoalScored', data: {
+      MatchGuid: 'DEMO', GoalSpeed: 87,
+      Scorer: { Name: who.Name, Shortcut: who.Shortcut, TeamNum: who.TeamNum },
+    }});
+    handleGame({ event: 'GoalScored', data: {          // goal-replay echo
+      MatchGuid: 'DEMO', GoalSpeed: 0,
+      Scorer: { Shortcut: 0, TeamNum: 0 },
+    }});
+    handleGame({ event: 'StatfeedEvent', data: {       // statfeed accolade
+      MatchGuid: 'DEMO', EventName: 'Goal', Type: 'Goal',
+      MainTarget: { Name: who.Name, Shortcut: who.Shortcut, TeamNum: who.TeamNum },
+    }});
+  };
+
+  pushEvent('SAVE', s1.Name, s1.TeamNum);
+  pushEvent('DEMOLITION', o0.Name, o0.TeamNum);
+  // Full pad -> logs; small pad -> filtered (seeded to prove both paths).
+  handleGame({ event: 'BoostPickup', data: {
+    MatchGuid: 'DEMO',
+    Player: { Name: s1.Name, Shortcut: s1.Shortcut, TeamNum: s1.TeamNum },
+    Location: { X: -3072, Y: 0, Z: 73 },
+    BoostAmount: 100, BoostType: 'BoostType_Pill', bReplay: false,
+  }});
+  handleGame({ event: 'BoostPickup', data: {
+    MatchGuid: 'DEMO',
+    Player: { Name: o0.Name, Shortcut: o0.Shortcut, TeamNum: o0.TeamNum },
+    Location: { X: 1024, Y: 2048, Z: 73 },
+    BoostAmount: 10, BoostType: 'BoostType_Pad', bReplay: false,
+  }});
+  goalWave(o0);
+  goalWave(s0);
+
+  setTimeout(() => goalWave(s1), 6000);
+
+  // Dropshot preview: seed tile hits through the same StatfeedEvent path the
+  // real game uses, so the DAMAGE / ULTRA DAMAGE columns fill up for real.
+  if (MODE && MODE.id === 23) {
+    const tiles = (p, ultra, n) => {
+      for (let i = 0; i < n; i++) handleGame({ event: 'StatfeedEvent', data: {
+        MatchGuid: 'DEMO',
+        EventName: ultra ? 'UltraDamage' : 'Damage',
+        Type: ultra ? 'Ultra Damage' : 'Damage',
+        MainTarget: { Name: p.Name, Shortcut: p.Shortcut, TeamNum: p.TeamNum },
+      }});
+    };
+    tiles(s0, false, 3);
+    tiles(s1, false, 2);
+    tiles(s1, true, 1);
+    tiles(o0, false, 1);
+    if (PER > 1) tiles(roster()[PER + 1], true, 1);
+  }
+}
+</script>
+</body>
+</html>

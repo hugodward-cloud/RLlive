@@ -1,0 +1,1033 @@
+'use strict';
+
+/*
+ * RLlive — live Rocket League match dashboard.
+ *
+ * Reads the game's OFFICIAL Stats API (a local socket — nothing leaves your PC)
+ * and serves a dashboard that opens fullscreen on the second monitor as soon
+ * as Rocket League starts.
+ *
+ *   Rocket League  --ws://127.0.0.1:49124-->  server.js  --SSE-->  browser
+ *
+ * Zero npm dependencies: uses Node's built-in WebSocket + http.
+ * Requires Node 18+ (global WebSocket is stable in 22).
+ *
+ * Config lives in <RL>\TAGame\Config\DefaultStatsAPI.ini:
+ *   [TAGame.MatchStatsExporter_TA]
+ *   PacketSendRate=30
+ *   Port=49123      ; TCP  (fallback)
+ *   WebPort=49124   ; WebSocket (primary)
+ *
+ * IMPORTANT: Rocket League only reads that ini at startup. Restart the game
+ * after changing it.
+ */
+
+const http  = require('http');
+const fs    = require('fs');
+const path  = require('path');
+const net   = require('net');
+const crypto = require('crypto');
+const { execFile, spawn } = require('child_process');
+
+/* Edge lives in the x86 tree on most builds and in the x64 tree on some. */
+const EDGE_PATHS = [
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+];
+function resolveEdge() {
+  return EDGE_PATHS.find(p => fs.existsSync(p)) || EDGE_PATHS[0];
+}
+
+const CFG = {
+  httpPort   : 49130,
+  wsPort     : 49124,   // WebPort  in DefaultStatsAPI.ini
+  tcpPort    : 49123,   // Port     in DefaultStatsAPI.ini (fallback)
+  gameExe    : 'RocketLeague.exe',
+  edge       : resolveEdge(),
+  /* Fallback bounds: full screen on a second 1080p monitor at x=1920.
+   * detectMonitor() replaces these with the real display layout at startup,
+   * so single-monitor machines get the window on their only screen. */
+  monitor    : { x: 1920, y: 0, w: 1920, h: 1080 },
+  screens    : [],        // every detected display, filled by detectMonitor()
+  autoClose  : true,    // close the tracker window when the game exits
+  pollMs     : 2000,
+  retryMs    : 3000,
+  /*
+   * Rocket League binds its stats ports shortly after the process appears but
+   * is not always ready to complete the WebSocket handshake yet. Without a
+   * timeout the client socket sits in CONNECTING forever — no open, no error,
+   * no close, so nothing ever triggers a retry. Both timeouts below exist for
+   * that reason.
+   */
+  wsTimeoutMs: 6000,    // give up on a handshake that never completes
+  idleMs     : 10000,   // a connection that has never delivered a byte is suspect
+};
+
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const LOG_FILE   = path.join(__dirname, 'server.log');
+const APP_URL    = `http://127.0.0.1:${CFG.httpPort}`;
+const UNKNOWN_LOG = path.join(__dirname, 'unknown-events.log');
+
+/* ---------------------------------------------------------------- version
+ * Rollouts ship as GitHub releases of UPDATE_REPO: each release carries the
+ * two runtime files (server.js, index.html) plus SHA256SUMS.txt. The app
+ * replaces ONLY those two - history.json and settings.json are never part
+ * of an update - then restarts itself. publish.ps1 bumps VERSION. */
+const VERSION = '1.0.0';
+const UPDATE_REPO = '';   // 'owner/RLlive' - empty disables the updater
+
+function sendJson(res, code, obj) {
+  res.writeHead(code, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
+  res.end(JSON.stringify(obj));
+}
+
+/* Newest release of UPDATE_REPO (GitHub API, no token needed for public
+ * repos). Throws on network/API trouble - callers turn that into 'offline'. */
+async function latestRelease() {
+  const r = await fetch(
+    `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`,
+    { headers: { 'User-Agent': 'RLLive', Accept: 'application/vnd.github+json' },
+      signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`github http ${r.status}`);
+  return r.json();
+}
+
+/* '1.2.3' < '1.10.0' - numeric per segment, never string order. */
+function isNewer(a, b) {
+  const pa = String(a || '').split('.').map(Number);
+  const pb = String(b || '').split('.').map(Number);
+  if (!pa.length || pa.some(Number.isNaN) || pb.some(Number.isNaN)) return false;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] || 0, y = pb[i] || 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+/*
+ * Restart onto the freshly swapped server.js. A replacement copy waits (and
+ * retries) until OUR port is actually free - i.e. until this process has
+ * exited - before binding, so the swap can never leave the tracker dead or
+ * racing an EADDRINUSE with a second instance.
+ */
+function restartSelf() {
+  const probe = `
+    const net = require('net');
+    let tries = 0;
+    const go = () => {
+      const s = net.connect(${CFG.httpPort}, '127.0.0.1');
+      s.on('connect', () => { s.destroy(); if (++tries > 60) process.exit(0);
+                              setTimeout(go, 1000); });   // still us: wait
+      s.on('error', () => {                              // port free: we're gone
+        require('child_process').spawn(process.execPath,
+          [${JSON.stringify(__filename)}], {
+            detached: true, stdio: 'ignore', cwd: ${JSON.stringify(__dirname)},
+            windowsHide: true }).unref();
+        process.exit(0);
+      });
+    };
+    setTimeout(go, 500);
+  `;
+  spawn(process.execPath, ['-e', probe],
+        { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  setTimeout(() => process.exit(0), 800);   // free the port for the replacement
+}
+
+/*
+ * Every event the Stats API documents. Chat and quick chat are NOT in that
+ * list — but if a client build ever emits an undocumented event (that is the
+ * only way chat could reach us), capture a few samples so the payload shape
+ * can be read after a match and wired up properly.
+ */
+const KNOWN_EVENTS = new Set([
+  'UpdateState', 'BallHit', 'BoostPickup', 'ClockUpdatedSeconds', 'CountdownBegin',
+  'CrossbarHit', 'GoalReplayEnd', 'GoalReplayStart', 'GoalReplayWillEnd', 'GoalScored',
+  'MatchCreated', 'MatchDestroyed', 'MatchEnded', 'MatchInitialized', 'MatchPaused',
+  'MatchUnpaused', 'PlayerJoined', 'PlayerLeft', 'PodiumStart', 'ReplayCreated',
+  'RoundStarted', 'StatfeedEvent',
+]);
+const unknownCount = Object.create(null);
+
+function noteUnknown(ev, data) {
+  const n = (unknownCount[ev] = (unknownCount[ev] || 0) + 1);
+  if (n > 5) return;                       // a few samples per name is plenty
+  const line = `${new Date().toISOString()}  ${ev}  ${JSON.stringify(data).slice(0, 800)}\n`;
+  fs.appendFile(UNKNOWN_LOG, line, () => {});
+  if (n === 1) log(`unknown Stats API event "${ev}" -> ${path.basename(UNKNOWN_LOG)}`);
+}
+
+/*
+ * A dedicated Edge profile is ESSENTIAL, not cosmetic:
+ *
+ * If Edge is already running (it almost always is — background mode), a plain
+ * `msedge.exe --app=...` hands the URL to the EXISTING instance, which ignores
+ * --window-position/--window-size entirely and opens the window on the primary
+ * monitor at a default size. Giving the tracker its own --user-data-dir forces
+ * a separate browser instance that honours the window flags, and gives us a
+ * unique string to identify/kill later WITHOUT ever touching the user's Edge.
+ */
+const EDGE_PROFILE = path.join(process.env.LOCALAPPDATA || '', 'RLLive', 'edge');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js'  : 'text/javascript; charset=utf-8',
+  '.css' : 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png' : 'image/png',
+  '.svg' : 'image/svg+xml',
+  '.ico' : 'image/x-icon',
+};
+
+function log(msg) {
+  // ASCII-only: the log is appended from a Node process whose console codepage
+  // is not guaranteed to be UTF-8, so avoid non-ASCII glyphs entirely.
+  const line = `[${new Date().toISOString()}] ${String(msg).replace(/[^\x20-\x7E]/g, '?')}\n`;
+  console.log(line.trimEnd());
+  try { fs.appendFileSync(LOG_FILE, line); } catch (_) { /* ignore */ }
+}
+
+/* ------------------------------------------------------------------ state */
+
+const sse = new Set();
+
+const status = {
+  gameRunning : false,
+  connected   : false,
+  hasMatch    : false,
+  phase       : 'waiting',   // waiting | connecting | live | idle
+  detail      : 'Waiting for Rocket League…',
+};
+
+let lastGame = null;   // last { event, data } received from the game
+
+function send(res, obj) {
+  try { res.write(`data: ${JSON.stringify(obj)}\n\n`); }
+  catch (_) { sse.delete(res); }
+}
+function broadcast(obj) { for (const res of sse) send(res, obj); }
+function setStatus(patch) {
+  Object.assign(status, patch);
+  broadcast({ type: 'status', status });
+}
+
+/* --------------------------------------------------------- HTTP + SSE */
+
+const server = http.createServer((req, res) => {
+  const url = (req.url || '/').split('?')[0];
+  const qs  = new URLSearchParams((req.url || '').split('?')[1] || '');
+
+  if (url === '/events') {
+    res.writeHead(200, {
+      'Content-Type'     : 'text/event-stream',
+      'Cache-Control'    : 'no-cache',
+      'Connection'       : 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    res.write(': connected\n\n');
+    send(res, { type: 'status', status });          // replay current status
+    if (lastGame) send(res, { type: 'game', ...lastGame });
+    sse.add(res);
+    req.on('close', () => sse.delete(res));
+    return;
+  }
+
+  if (url === '/history') {
+    res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify({ matches: history }));
+    return;
+  }
+
+  if (url === '/clear-history' && req.method === 'POST') {
+    /*
+     * Destructive endpoint - two safeguards, because an accidental wipe
+     * already happened once (a bare test POST with no body):
+     *   1. the body must say {"confirm":"CLEAR"} - a stray/scripted POST
+     *      without it is refused and changes nothing;
+     *   2. whatever is being cleared is copied to history.backup.json first,
+     *      so even a real clear is never the end of the data.
+     */
+    let body = '';
+    req.on('data', c => { body += c; if (body.length > 4096) req.destroy(); });
+    req.on('end', () => {
+      let confirm = null;
+      try { confirm = JSON.parse(body || '{}').confirm; } catch (_) { confirm = null; }
+      if (confirm !== 'CLEAR') {
+        log('clear-history refused: missing confirmation - nothing was cleared');
+        res.writeHead(400, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify({ ok: false, reason: 'confirmation-required' }));
+        return;
+      }
+      let backedUp = false;
+      if (history.length) {
+        try {
+          fs.writeFileSync(HISTORY_BACKUP,
+            JSON.stringify({ clearedAt: new Date().toISOString(), matches: history }, null, 2));
+          backedUp = true;
+        } catch (_) { /* backup is best-effort; the clear still proceeds */ }
+      }
+      const n = history.length;
+      history = [];
+      saveHistory();
+      log(`win/loss history cleared from settings (${n} match(es), backup: ${backedUp ? 'yes' : 'n/a'})`);
+      res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, cleared: n, backup: backedUp }));
+    });
+    return;
+  }
+
+  if (url === '/tracker') {
+    res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
+    const platform = String(qs.get('platform') || '').toLowerCase();
+    const id = String(qs.get('id') || '');
+    if (!/^[a-z]{2,6}$/.test(platform) || !/^[A-Za-z0-9._-]{3,64}$/.test(id)) {
+      res.end(JSON.stringify({ ok: false, reason: 'bad-request' }));
+      return;
+    }
+    getTracker(platform, id, data => {
+      try { res.end(JSON.stringify(data)); } catch (_) { /* client gone */ }
+    });
+    return;
+  }
+
+  const settingsObj = () => ({
+    settings: Object.assign({}, settings, { resolved: resolvedIndex() }),
+    screens : CFG.screens || [],
+  });
+
+  if (url === '/settings') {
+    if (req.method === 'POST') {
+      let body = '';
+      req.on('data', c => { body += c; if (body.length > 8192) req.destroy(); });
+      req.on('end', () => {
+        let ok = false, seen = false;
+        try {
+          const s = JSON.parse(body || '{}');
+          if (s && Object.prototype.hasOwnProperty.call(s, 'monitor')) {
+            seen = true;
+            if (Number.isInteger(s.monitor) && s.monitor >= 0 &&
+                s.monitor < (CFG.screens || []).length) {
+              settings.monitor = s.monitor; ok = true;
+            }
+          }
+          if (s && Object.prototype.hasOwnProperty.call(s, 'mode')) {
+            seen = true;
+            if (VALID_MODES.has(s.mode)) { settings.mode = s.mode; ok = true; }
+          }
+        } catch (_) { /* malformed body */ }
+        if (ok) {
+          saveSettings();
+          applyMonitor();
+          log(`settings saved: display ${resolvedIndex() + 1}, mode ${settings.mode}`);
+        }
+        res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify(Object.assign({ ok: ok && seen }, settingsObj())));
+      });
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify(settingsObj()));
+    return;
+  }
+
+  if (url === '/apply') {
+    res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify({ ok: true }));
+    reopenTracker();                       // the answering page dies with the window
+    return;
+  }
+
+  /* ---------------------------------------------------------- updater
+   * /update/check  - compares VERSION with the newest GitHub release.
+   * /update/apply  - downloads that release's two runtime files, verifies
+   *                  them against the release's SHA256SUMS.txt, swaps them
+   *                  in (history.json / settings.json are NEVER touched),
+   *                  then restarts the server onto the new code.
+   * Requires an explicit {"confirm":"UPDATE"} body - same safeguard
+   * philosophy as /clear-history: no accidental wipes or overwrites.
+   */
+  if (url === '/update/check' && req.method === 'GET') {
+    (async () => {
+      if (!UPDATE_REPO) {
+        sendJson(res, 200, { ok: false, reason: 'no-source', current: VERSION });
+        return;
+      }
+      try {
+        const rel = await latestRelease();
+        const latest = String((rel && rel.tag_name) || '').replace(/^v/, '');
+        sendJson(res, 200, {
+          ok: true, current: VERSION, latest,
+          update: isNewer(latest, VERSION),
+          notes: String((rel && rel.body) || '').slice(0, 2000),
+          url: (rel && rel.html_url) || '',
+        });
+      } catch (e) {
+        sendJson(res, 200, { ok: false, reason: 'offline', current: VERSION,
+                             detail: String(e && e.message || e) });
+      }
+    })();
+    return;
+  }
+
+  if (url === '/update/apply' && req.method === 'POST') {
+    let body = '';
+    req.on('data', c => { body += c; if (body.length > 4096) req.destroy(); });
+    req.on('end', async () => {
+      let confirm = null;
+      try { confirm = JSON.parse(body || '{}').confirm; } catch (_) { confirm = null; }
+      if (confirm !== 'UPDATE') {
+        log('update apply refused: missing confirmation - nothing was changed');
+        sendJson(res, 400, { ok: false, reason: 'confirmation-required' });
+        return;
+      }
+      if (!UPDATE_REPO) {
+        sendJson(res, 400, { ok: false, reason: 'no-source' });
+        return;
+      }
+      try {
+        const rel = await latestRelease();
+        const want = { 'server.js': null, 'index.html': null, 'SHA256SUMS.txt': null };
+        for (const a of (rel && rel.assets) || []) {
+          if (Object.prototype.hasOwnProperty.call(want, a.name)) want[a.name] = a.browser_download_url;
+        }
+        const missing = Object.keys(want).filter(k => !want[k]);
+        if (missing.length) {
+          sendJson(res, 400, { ok: false, reason: 'bad-release', missing });
+          return;
+        }
+        const got = {};
+        await Promise.all(Object.keys(want).map(async k => {
+          const r = await fetch(want[k], { signal: AbortSignal.timeout(30000) });
+          if (!r.ok) throw new Error(`${k}: download failed (http ${r.status})`);
+          got[k] = Buffer.from(await r.arrayBuffer());
+        }));
+
+        /* Verify every byte against the release manifest before touching disk. */
+        const sums = {};
+        for (const line of got['SHA256SUMS.txt'].toString('utf8').split(/\r?\n/)) {
+          const m = /^([0-9a-fA-F]{64})\s+[* ]?(.+)$/.exec(line.trim());
+          if (m) sums[m[2].trim()] = m[1].toLowerCase();
+        }
+        for (const k of ['server.js', 'index.html']) {
+          const want64 = sums[k];
+          const have64 = crypto.createHash('sha256').update(got[k]).digest('hex');
+          if (!want64 || want64 !== have64) {
+            log(`update aborted: checksum mismatch for ${k} - nothing was changed`);
+            sendJson(res, 400, { ok: false, reason: 'checksum-mismatch', file: k });
+            return;
+          }
+        }
+
+        /* Swap: back the old files up, then write via tmp+rename (atomic). */
+        const target = {
+          'server.js': path.join(__dirname, 'server.js'),
+          'index.html': path.join(PUBLIC_DIR, 'index.html'),
+        };
+        for (const k of Object.keys(target)) {
+          const p = target[k];
+          try {
+            if (fs.existsSync(p)) fs.copyFileSync(p, p + '.bak');
+          } catch (_) { /* backup is best-effort */ }
+          const tmp = p + '.new';
+          fs.writeFileSync(tmp, got[k]);
+          fs.renameSync(tmp, p);           // atomic: never a half-written file
+        }
+        const latest = String((rel && rel.tag_name) || '').replace(/^v/, '');
+        log(`update ${VERSION} -> ${latest} installed; restarting`);
+        sendJson(res, 200, { ok: true, current: VERSION, latest });
+        setTimeout(restartSelf, 500);      // let this response flush first
+      } catch (e) {
+        log(`update failed: ${e && e.message || e}`);
+        sendJson(res, 502, { ok: false, reason: 'download-failed',
+                             detail: String(e && e.message || e) });
+      }
+    });
+    return;
+  }
+
+  const rel = url === '/' ? '/index.html' : url;
+  const file = path.join(PUBLIC_DIR, path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
+  if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); res.end(); return; }
+
+  fs.readFile(file, (err, buf) => {
+    if (err) { res.writeHead(404); res.end('not found'); return; }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+    res.end(buf);
+  });
+});
+
+server.listen(CFG.httpPort, '127.0.0.1', () => log(`dashboard ready: ${APP_URL}`));
+server.on('error', e => {
+  /*
+   * A second copy (login entry + someone double-clicking again) must never
+   * fight over the port: whoever binds first owns the tracker, the rest bow
+   * out quietly.
+   */
+  if (e && e.code === 'EADDRINUSE') {
+    log(`port ${CFG.httpPort} already in use - another tracker instance is running; exiting`);
+    process.exit(0);
+  }
+  log(`HTTP error: ${e.message}`);
+});
+
+/* -------------------------------------------------- game socket (WS/TCP) */
+
+let ws = null, tcp = null, retryTimer = null, wantGame = false;
+let triedTcp = false;   // TCP already attempted during this connect cycle
+let idleTimer = null;   // watchdog: connected but never said anything
+let gotData = false;    // the current connection has proven itself
+
+function clearIdle()  { if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; } }
+function clearRetry() { if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; } }
+
+function connectGame() {
+  if (!wantGame || ws || tcp || retryTimer) return;
+  setStatus({ phase: 'connecting', detail: 'Connecting to Rocket League…' });
+  triedTcp = false;
+  gotData = false;
+  tryConnectWs();
+}
+
+/*
+ * Only guards the FIRST connection. The game binds its port before it can
+ * speak the handshake, and the raw TCP port accepts connections while staying
+ * silent — both look "connected" but deliver nothing. Once a single message
+ * has arrived the socket is proven and is never watched again, because
+ * UpdateState legitimately stops between matches.
+ */
+function watchIdle(kind) {
+  if (gotData) return;
+  clearIdle();
+  idleTimer = setTimeout(() => {
+    idleTimer = null;
+    if (!wantGame) return;
+    log(`${kind} connection stayed silent for ${CFG.idleMs}ms - dropping it`);
+    teardown();
+    scheduleRetry();
+  }, CFG.idleMs);
+}
+
+function markData() {
+  if (gotData) return;
+  gotData = true;
+  clearIdle();
+}
+
+function teardown() {
+  clearIdle();
+  if (ws) { const s = ws; ws = null; try { s.close(); } catch (_) {} }
+  if (tcp) { const s = tcp; tcp = null; try { s.destroy(); } catch (_) {} }
+}
+
+function tryConnectWs() {
+  if (!wantGame || ws) return;
+  let sock;
+  try {
+    sock = new WebSocket(`ws://127.0.0.1:${CFG.wsPort}`);
+  } catch (e) {
+    log(`WS construct failed: ${e.message}`);
+    return tryConnectTcp();
+  }
+  ws = sock;
+
+  // A handshake that neither completes nor fails still has to end, otherwise
+  // the tracker waits forever with no socket left to close.
+  const killer = setTimeout(() => {
+    if (ws !== sock) return;
+    log(`WS handshake timed out after ${CFG.wsTimeoutMs}ms`);
+    ws = null;
+    try { sock.close(); } catch (_) {}
+    if (wantGame) {
+      if (!triedTcp) { triedTcp = true; tryConnectTcp(); }
+      else scheduleRetry();
+    }
+  }, CFG.wsTimeoutMs);
+
+  sock.addEventListener('open', () => {
+    clearTimeout(killer);
+    if (ws !== sock) return;
+    log(`game WebSocket connected on port ${CFG.wsPort}`);
+    setStatus({ connected: true, phase: 'live', detail: 'Connected — waiting for match' });
+    watchIdle('WebSocket');
+  });
+  sock.addEventListener('message', ev => { markData(); handleRaw(ev.data); });
+  sock.addEventListener('error', () => { /* the close handler does the work */ });
+  sock.addEventListener('close', () => {
+    clearTimeout(killer);
+    if (ws !== sock) return;      // already torn down on purpose
+    ws = null;
+    log('game WebSocket closed');
+    if (!wantGame) return;
+    if (!triedTcp) { triedTcp = true; tryConnectTcp(); }
+    else scheduleRetry();
+  });
+}
+
+function tryConnectTcp() {
+  if (!wantGame || tcp) return;
+  let buf = '';
+  let sock;
+
+  try {
+    sock = net.connect(CFG.tcpPort, '127.0.0.1');
+  } catch (e) {
+    log(`TCP connect failed: ${e.message}`);
+    return scheduleRetry();
+  }
+  tcp = sock;
+
+  sock.setEncoding('utf8');
+  sock.on('connect', () => {
+    if (tcp !== sock) return;
+    log(`game TCP connected on port ${CFG.tcpPort}`);
+    setStatus({ connected: true, phase: 'live', detail: 'Connected — waiting for match' });
+    watchIdle('TCP');
+  });
+  sock.on('data', chunk => {
+    markData();
+    buf += chunk;
+    // The TCP stream is concatenated JSON — split it by brace depth.
+    let start = 0, depth = 0, inStr = false, esc = false;
+    for (let i = 0; i < buf.length; i++) {
+      const c = buf[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (c === '\\') esc = true;
+        else if (c === '"') inStr = false;
+        continue;
+      }
+      if (c === '"') inStr = true;
+      else if (c === '{') depth++;
+      else if (c === '}') {
+        depth--;
+        if (depth === 0) {
+          const json = buf.slice(start, i + 1);
+          start = i + 1;
+          try { handleRaw(json); } catch (_) { /* skip malformed */ }
+        }
+      }
+    }
+    buf = buf.slice(start);
+  });
+  sock.on('error', () => { /* the close handler does the work */ });
+  sock.on('close', () => {
+    if (tcp !== sock) return;
+    tcp = null;
+    log('game TCP closed');
+    if (wantGame) scheduleRetry();
+  });
+}
+
+function scheduleRetry() {
+  if (!wantGame || retryTimer) return;
+  retryTimer = setTimeout(() => { retryTimer = null; connectGame(); }, CFG.retryMs);
+}
+
+function disconnectGame() {
+  wantGame = false;
+  triedTcp = false;
+  gotData = false;
+  clearRetry();
+  teardown();
+}
+
+function handleRaw(raw) {
+  let msg;
+  try { msg = typeof raw === 'string' ? JSON.parse(raw) : JSON.parse(String(raw)); }
+  catch (_) { return; }
+  if (!msg || !msg.Event) return;
+
+  /*
+   * The game double-encodes its payload: on the wire `Data` arrives as a JSON
+   * *string* nested inside the envelope, not as an object (the docs show an
+   * object — the socket disagrees). Without this second decode every field
+   * lookup downstream sees a string and the dashboard renders an empty match.
+   */
+  let data = msg.Data;
+  if (typeof data === 'string') {
+    try { data = JSON.parse(data); } catch (_) { /* leave it as-is */ }
+  }
+
+  lastGame = { event: msg.Event, data };
+  if (!KNOWN_EVENTS.has(msg.Event)) noteUnknown(msg.Event, data);
+  broadcast({ type: 'game', event: msg.Event, data });
+  trackMatch(msg.Event, data);
+
+  if (msg.Event === 'UpdateState') {
+    if (!status.hasMatch || status.phase !== 'live') {
+      setStatus({ hasMatch: true, phase: 'live', detail: 'Live' });
+    }
+  } else if (msg.Event === 'MatchDestroyed') {
+    setStatus({ hasMatch: false, detail: 'Connected — waiting for match' });
+  }
+}
+
+/* ------------------------------------------------------- match history
+ * Finished matches append to history.json next to server.js; the Charts tab
+ * reads them back after restarts. This file is RUNTIME DATA - not part of the
+ * installer payload - so updating RLlive never touches your history.
+ */
+const HISTORY_FILE   = path.join(__dirname, 'history.json');
+const HISTORY_BACKUP = path.join(__dirname, 'history.backup.json');  // pre-clear copy
+const HISTORY_MAX    = 500;
+
+let history = [];
+try {
+  const raw = JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8'));
+  if (Array.isArray(raw)) history = raw;
+} catch (_) { /* first run */ }
+
+function saveHistory() {
+  try {
+    const tmp = HISTORY_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(history));
+    fs.renameSync(tmp, HISTORY_FILE);          // atomic: never a half-written file
+  } catch (e) { log('history write failed: ' + e.message); }
+}
+
+/* Same team detection as the dashboard: SPECTATOR fields (Boost, Speed,
+ * bHasCar) only exist for players on YOUR team. */
+function detectTeam(players) {
+  if (!Array.isArray(players)) return null;
+  const seen = { 0: false, 1: false };
+  for (const p of players) {
+    if (p.TeamNum !== 0 && p.TeamNum !== 1) continue;
+    if (typeof p.Boost === 'number' || typeof p.Speed === 'number' ||
+        typeof p.bHasCar === 'boolean') seen[p.TeamNum] = true;
+  }
+  if (seen[0] && !seen[1]) return 0;
+  if (seen[1] && !seen[0]) return 1;
+  return null;
+}
+
+/* Latched per-match capture state (reset when a new match appears). */
+let hSnap = null, hMyTeam = null, hPoss = [0, 0], hSavedId = null;
+
+function trackMatch(event, d) {
+  if (event === 'MatchCreated' || event === 'MatchInitialized') {
+    hSnap = null; hMyTeam = null; hPoss = [0, 0]; hSavedId = null;
+    return;
+  }
+  if (event === 'UpdateState') {
+    hSnap = d;
+    const t = detectTeam(d.Players);
+    if (t !== null) hMyTeam = t;               // latch the first clear answer
+    const g = d.Game || {};
+    const bt = g.Ball && g.Ball.TeamNum;
+    if (!g.bReplay && (bt === 0 || bt === 1)) hPoss[bt]++;   // possession ticks
+    return;
+  }
+  if (event === 'MatchEnded' && hSnap) {
+    const id = hSnap.MatchGuid || ('t' + Date.now());
+    if (hSavedId === id) return;               // exactly one record per match
+    const g = hSnap.Game || {};
+    const teams = (g.Teams || []).map(t => ({
+      n: t.TeamNum, name: t.Name || null,
+      score: t.Score || 0, color: t.ColorPrimary || null,
+    }));
+    const winner = typeof d.WinnerTeamNum === 'number' ? d.WinnerTeamNum : null;
+    const rec = {
+      id,
+      endedAt : new Date().toISOString(),
+      playlist: typeof g.PlaylistId === 'number' ? g.PlaylistId : null,
+      arena   : g.Arena || null,
+      timeLeft: Math.round(Number(g.TimeSeconds) || 0),
+      overtime: !!g.bOvertime,
+      winner,
+      myTeam  : hMyTeam,
+      won     : (hMyTeam !== null && winner !== null) ? winner === hMyTeam : null,
+      teams,
+      players: (hSnap.Players || [])
+        .filter(p => p.TeamNum === 0 || p.TeamNum === 1)
+        .map(p => ({
+          name: p.Name || null, id: p.PrimaryId || null, team: p.TeamNum,
+          score: p.Score || 0, goals: p.Goals || 0, assists: p.Assists || 0,
+          saves: p.Saves || 0, shots: p.Shots || 0, touches: p.Touches || 0,
+          demos: p.Demos || 0,
+        })),
+      poss: [hPoss[0], hPoss[1]],
+    };
+    history.push(rec);
+    if (history.length > HISTORY_MAX) history.splice(0, history.length - HISTORY_MAX);
+    hSavedId = id;
+    saveHistory();
+    log('match saved: ' + (rec.won === null ? 'no result' : rec.won ? 'win' : 'loss') +
+        ' ' + teams.map(t => t.score).join('-') + ' (' + history.length + ' in history)');
+  }
+}
+
+/* ------------------------------------------------- tracker.gg bridge
+ * Tracker Network blocks non-browser clients (verified from this machine:
+ * 403 "Access Blocked"), so the live pull is a best-effort attempt with a
+ * short cache. When they say no, the dashboard falls back to an "open
+ * profile" button - no scraping, no challenge-solving.
+ */
+const TRACKER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
+  '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0';
+const trackerCache = new Map();   // 'platform/id' -> { t, data }
+
+function pickTrackerStats(j) {
+  try {
+    const segs = (j && j.data && j.data.segments) || [];
+    for (const s of segs) {
+      const st = s.stats || {};
+      const rank = st.rank && ((st.rank.metadata && st.rank.metadata.rankName) || st.rank.value);
+      const mmr  = st.rating && (st.rating.value !== undefined ? st.rating.value : st.rating.displayValue);
+      const wins = st.wins && (st.wins.value !== undefined ? st.wins.value : st.wins.displayValue);
+      if (rank || (mmr !== undefined && mmr !== null)) {
+        return { tier: (s.metadata && s.metadata.name) || null,
+                 rank: rank || null, mmr: mmr !== undefined ? mmr : null,
+                 wins: wins !== undefined ? wins : null };
+      }
+    }
+  } catch (_) { /* unexpected shape */ }
+  return null;
+}
+
+function getTracker(platform, id, cb) {
+  const key = platform + '/' + id;
+  const hit = trackerCache.get(key);
+  const ttl = hit && hit.data.ok ? 300e3 : 60e3;   // remember failures briefly
+  if (hit && Date.now() - hit.t < ttl) return cb(hit.data);
+
+  const attempt = async u => {
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 5000);
+    try {
+      const r = await fetch(u, {
+        headers: { 'User-Agent': TRACKER_UA, 'Accept': 'application/json' },
+        signal: ctl.signal,
+      });
+      clearTimeout(to);
+      if (!r.ok) return null;
+      try { return JSON.parse(await r.text()); } catch (_) { return null; }
+    } catch (_) { clearTimeout(to); return null; }
+  };
+
+  (async () => {
+    const urls = [
+      `https://api.tracker.gg/api/v2/rl/standard/profile/${platform}/${id}`,
+      `https://rocketleague.tracker.gg/api/v2/rl/standard/profile/${platform}/${id}`,
+    ];
+    for (const u of urls) {
+      const picked = pickTrackerStats(await attempt(u));
+      if (picked) {
+        const data = Object.assign({ ok: true }, picked, {
+          url: `https://rocketleague.tracker.gg/rocket-league/profile/${platform}/${id}`,
+        });
+        trackerCache.set(key, { t: Date.now(), data });
+        return cb(data);
+      }
+    }
+    const data = { ok: false, reason: 'blocked' };
+    trackerCache.set(key, { t: Date.now(), data });
+    cb(data);
+  })();
+}
+
+/* ------------------------------------------------------------- settings
+ * settings.json sits next to server.js: RUNTIME data like history.json,
+ * never part of the installer payload, so updates never touch it. Display
+ * and window mode live here because the SERVER spawns the tracker window.
+ */
+const SETTINGS_FILE = path.join(__dirname, 'settings.json');
+const VALID_MODES = new Set(['fullscreen', 'borderless', 'windowed']);
+const MODE_DEFAULT = 'fullscreen';
+
+let settings = { monitor: null, mode: MODE_DEFAULT };   // monitor null = auto-pick
+try {
+  const s = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
+  if (s && typeof s === 'object') {
+    if (Number.isInteger(s.monitor) && s.monitor >= 0) settings.monitor = s.monitor;
+    if (VALID_MODES.has(s.mode)) settings.mode = s.mode;
+  }
+} catch (_) { /* first run */ }
+
+function saveSettings() {
+  try {
+    const tmp = SETTINGS_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(settings, null, 2));
+    fs.renameSync(tmp, SETTINGS_FILE);          // atomic: never a half-written file
+  } catch (e) { log('settings write failed: ' + e.message); }
+}
+
+/* The display the tracker window opens on: the chosen one when it still
+ * exists, otherwise the second display when there is one (the historical
+ * behaviour), otherwise the primary. */
+function resolvedMonitor() {
+  const s = CFG.screens || [];
+  if (!s.length) return null;
+  if (Number.isInteger(settings.monitor) && s[settings.monitor]) return s[settings.monitor];
+  return s.length > 1 ? (s.find(x => !x.primary) || s[1]) : s[0];
+}
+function resolvedIndex() {
+  const m = resolvedMonitor();
+  return m ? m.i : -1;
+}
+function applyMonitor() {
+  const m = resolvedMonitor();
+  if (m) CFG.monitor = { x: m.x, y: m.y, w: m.w, h: m.h };
+}
+
+/* ------------------------------------------- detect game, open the window */
+
+let gameRunning = false;
+let trackerOpen = false;
+
+function openTracker() {
+  if (trackerOpen) return;
+
+  /*
+   * A window may already be up: opened by hand, or left over from a previous
+   * server run (the flag is per-process). Ask Windows before spawning so we
+   * never stack a second fullscreen tracker on top of the first.
+   */
+  const marker = EDGE_PROFILE.replace(/'/g, "''");
+  const probe = `@(Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | ` +
+                `Where-Object { $_.CommandLine -like '*${marker}*' }).Count`;
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', probe], (err, stdout) => {
+    if (!err && parseInt(String(stdout).trim(), 10) > 0) {
+      trackerOpen = true;
+      log('tracker window already open');
+      return;
+    }
+    spawnTracker();
+  });
+}
+
+function spawnTracker() {
+  const m = CFG.monitor;
+  const mode = VALID_MODES.has(settings.mode) ? settings.mode : MODE_DEFAULT;
+  let px = m.x, py = m.y, pw = m.w, ph = m.h;   // where the window will land
+  const args = [
+    `--app=${APP_URL}`,
+    `--user-data-dir=${EDGE_PROFILE}`,
+  ];
+
+  if (mode === 'windowed') {
+    /* A readable 1280x720 window centred on the chosen display. */
+    pw = Math.min(1280, m.w);
+    ph = Math.min(720, m.h);
+    px = m.x + Math.round((m.w - pw) / 2);
+    py = m.y + Math.round((m.h - ph) / 2);
+    args.push(`--window-position=${px},${py}`);
+    args.push(`--window-size=${pw},${ph}`);
+  } else {
+    /* Full screen and borderless both start sized to the display; full
+     * screen then hands the window to Chromium's real fullscreen mode
+     * (no taskbar), borderless leaves it as an ordinary window. */
+    args.push(`--window-position=${px},${py}`);
+    args.push(`--window-size=${pw},${ph}`);
+    if (mode === 'fullscreen') args.push('--start-fullscreen');
+  }
+
+  args.push(
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-session-crashed-bubble',
+  );
+
+  try {
+    const child = spawn(CFG.edge, args, { detached: true, stdio: 'ignore' });
+    child.on('error', e => log(`failed to open Edge: ${e.message}`));
+    child.unref();
+    trackerOpen = true;
+    log(`tracker opened (${mode}) at ${px},${py} ${pw}x${ph}`);
+  } catch (e) {
+    log(`failed to open Edge: ${e.message}`);
+  }
+}
+
+/* Close the tracker window (dedicated profile only - never the user's own
+ * Edge) and open it again so new display/window settings take effect. */
+function reopenTracker() {
+  const marker = EDGE_PROFILE.replace(/'/g, "''");
+  const ps = `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | ` +
+             `Where-Object { $_.CommandLine -like '*${marker}*' } | ` +
+             `ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], () => {
+    trackerOpen = false;
+    log('tracker window reopening with new settings');
+    setTimeout(spawnTracker, 700);
+  });
+}
+
+function closeTracker() {
+  if (!trackerOpen) return;
+  /*
+   * Kill ONLY processes using the tracker's dedicated profile directory.
+   * Never filter on the URL or window title: if the URL ever reaches the
+   * user's main Edge instance, a title-based kill closes their whole session.
+   */
+  const marker = EDGE_PROFILE.replace(/'/g, "''");
+  const ps = `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | ` +
+             `Where-Object { $_.CommandLine -like '*${marker}*' } | ` +
+             `ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], err => {
+    trackerOpen = false;
+    log(err ? `tracker close reported: ${err.message}` : 'tracker window closed');
+  });
+}
+
+function pollGame() {
+  execFile('tasklist', ['/FI', `IMAGENAME eq ${CFG.gameExe}`, '/NH'], (err, stdout) => {
+    const running = !err && !!stdout && stdout.toUpperCase().includes(CFG.gameExe.toUpperCase());
+    if (running === gameRunning) return;
+    gameRunning = running;
+
+    if (running) {
+      log('Rocket League started');
+      setStatus({ gameRunning: true, phase: 'connecting', detail: 'Connecting to Rocket League…' });
+      wantGame = true;
+      connectGame();
+      openTracker();
+    } else {
+      log('Rocket League exited');
+      disconnectGame();
+      lastGame = null;
+      setStatus({
+        gameRunning: false, connected: false, hasMatch: false,
+        phase: 'waiting', detail: 'Waiting for Rocket League…',
+      });
+      if (CFG.autoClose) closeTracker();
+    }
+  });
+}
+
+/*
+ * Ask Windows where the displays are before the first poll: the tracker must
+ * open on the chosen display (or, by default, the second one when it exists,
+ * and the only one otherwise - a hardcoded x=1920 would put the window
+ * off-screen on a single-display PC). Every screen is kept so the Settings
+ * tab can offer the full list.
+ */
+function detectMonitor(done) {
+  const ps = [
+    'Add-Type -AssemblyName System.Windows.Forms;',
+    '$all = @([System.Windows.Forms.Screen]::AllScreens);',
+    '$list = @(); $i = 0;',
+    'foreach ($s in $all) { $b = $s.Bounds; $list += @{ i = $i++; name = [string]$s.DeviceName; x = $b.X; y = $b.Y; w = $b.Width; h = $b.Height; primary = [bool]$s.Primary } };',
+    'ConvertTo-Json @{ screens = $list; n = $all.Count } -Depth 5',
+  ].join(' ');
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], (err, stdout) => {
+    if (!err) {
+      try {
+        const b = JSON.parse(String(stdout).trim());
+        if (b && b.screens && b.screens.length) {
+          CFG.screens = b.screens;
+          applyMonitor();
+          log(`display: ${b.n} screen(s), tracker window at ${CFG.monitor.x},${CFG.monitor.y} ${CFG.monitor.w}x${CFG.monitor.h}`);
+        }
+      } catch (_) { /* keep the fallback bounds */ }
+    }
+    done();
+  });
+}
+
+detectMonitor(() => {
+  setInterval(pollGame, CFG.pollMs);
+  pollGame();
+  log(`RLlive running - watching for ${CFG.gameExe}`);
+});
+
+process.on('SIGINT', () => { disconnectGame(); process.exit(0); });
+process.on('SIGTERM', () => { disconnectGame(); process.exit(0); });
