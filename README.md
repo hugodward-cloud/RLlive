@@ -17,7 +17,7 @@ and shows live match stats plus a scrolling event log while you play.
 - **Ball possession gauge** (measured from the API's last-touch field) and a
   **win-probability gauge** (a transparent Poisson model of score, time left
   and scoring rates — clearly labelled as a model, not a stat).
-- Docked sidebar on the left — always visible, no hamburger, with the
+- Docked sidebar on the left — always visible, with the
   RLLIVE logo on top. Clicking **Charts** or **Settings** takes the pane
   fullscreen and it stays there until you click **Scoreboard**.
 - **Settings tab**: pick which display the tracker opens on (auto-picks the
@@ -36,7 +36,7 @@ and shows live match stats plus a scrolling event log while you play.
   their card: stats from your shared matches plus their tracker.gg profile
   (best-effort live rank, with an "open profile" button either way).
 - Adapts to 1v1 through 4v4, keeps your team on the left, and supports the
-  extra modes (Snow Day, Hoops, Dropshot).
+  extra modes (Snow Day, Hoops, Dropshot, and Heatseeker).
 
 ## Updates
 
@@ -64,7 +64,7 @@ Double-click **RLlive.bat**.
 - The installer writes the files, enables the game's Stats API, registers
   itself to start at login, and starts the tracker.
 
-Then just play Rocket League — the scoreboard appears by itself.
+Then just play Rocket League (the scoreboard appears by itself - no needless 5 minute start procedure - so you can get straight on the field)
 
 ## Files it writes
 
