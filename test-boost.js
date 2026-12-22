@@ -610,7 +610,7 @@ check('charts pane does NOT carry the clear bar',
 check('charts pane opens with a mode tab row',
       /class="modetabs"/.test(chHtml), true);
 check('All tab is present and selected',
-      /class="mtab on"[^>]*data-mode="all"/.test(chHtml), true);
+      /class="gmtab on"[^>]*data-mode="all"/.test(chHtml), true);
 check('a played mode gets its own tab',
       /data-mode="2v2"/.test(chHtml), true);
 check('Dropshot appears from its playlist id',
@@ -626,13 +626,27 @@ check('unplayed modes get NO tab (snow day)',
 check('played-mode tabs carry their visible labels',
       chHtml, /data-mode="2v2"[^>]*>2v2/);
 
+/* Regression: the Charts mode buttons once reused the sidebar's .mtab class,
+ * which painted pill-shaped oblongs over the rail buttons. They must stay
+ * separate classes, and the sidebar keeps its own bold flat styling. */
+check('Charts mode buttons never use the sidebar class',
+      /class="mtab/.test(chHtml), false);
+const srcHtml = require('fs').readFileSync(
+  require('path').join(__dirname, 'public', 'index.html'), 'utf8');
+check('Charts buttons ship as .gmtab in the markup builder',
+      /class="gmtab\$\{/.test(srcHtml), true);
+check('sidebar .mtab keeps its bold 800 weight',
+      /\.mtab \{[^}]*font-weight: 800/.test(srcHtml), true);
+check('sidebar .mtab carries no pill radius',
+      /\.mtab \{[^}]*border-radius/.test(srcHtml), false);
+
 /* Selecting a mode filters the record bar, the sparkline and the history. */
 vm.runInContext(`chartMode = '2v2'`, sandbox);
 const twoVtwo = vm.runInContext('chartsHTML(DEMO_HISTORY)', sandbox);
 check('2v2 tab is selected once chosen',
-      /class="mtab on"[^>]*data-mode="2v2"/.test(twoVtwo), true);
+      /class="gmtab on"[^>]*data-mode="2v2"/.test(twoVtwo), true);
 check('All tab releases when a mode is chosen',
-      /class="mtab on"[^>]*data-mode="all"/.test(twoVtwo), false);
+      /class="gmtab on"[^>]*data-mode="all"/.test(twoVtwo), false);
 check('2v2 record bar shows only 2v2 results (4-0)',
       /<span class="rw">4 W<\/span>[\s\S]*?<span class="rl">0 L<\/span>/.test(twoVtwo), true);
 check('2v2 win rate reads 100%', /class="pct">100%/.test(twoVtwo), true);
@@ -651,7 +665,7 @@ check('Dropshot row keeps its playlist name', /Dropshot/.test(dsHtml), true);
 vm.runInContext(`chartMode = 'hoops'`, sandbox);
 const back = vm.runInContext('chartsHTML(DEMO_HISTORY)', sandbox);
 check('an empty mode selection resets to All',
-      /class="mtab on"[^>]*data-mode="all"/.test(back), true);
+      /class="gmtab on"[^>]*data-mode="all"/.test(back), true);
 vm.runInContext(`chartMode = 'all'`, sandbox);
 
 /* The arena fallback classifies a generic private match as Dropshot. */

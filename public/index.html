@@ -377,17 +377,18 @@
     margin: 16px 0 9px;
   }
   .mbody .gname:first-child { margin-top: 2px; }
-  /* Game-mode tabs across the top of Charts (only played modes appear). */
+  /* Game-mode tabs across the top of Charts (only played modes appear).
+   * Named .gmtab so they never collide with the sidebar's .mtab buttons. */
   .modetabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
-  .mtab {
+  .gmtab {
     appearance: none; border: 1px solid var(--line, #2a3350); cursor: pointer;
     background: rgba(255,255,255,.04); color: var(--dim, #8b96b8);
     border-radius: 999px; padding: 7px 16px;
     font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .3px;
     transition: background .15s, color .15s, border-color .15s;
   }
-  .mtab:hover { background: rgba(75,139,255,.14); color: var(--txt, #e8ecf8); }
-  .mtab.on {
+  .gmtab:hover { background: rgba(75,139,255,.14); color: var(--txt, #e8ecf8); }
+  .gmtab.on {
     background: linear-gradient(90deg, #1e6dff, #4b8bff); border-color: #4b8bff;
     color: #fff; box-shadow: 0 2px 10px rgba(30,109,255,.35);
   }
@@ -1609,7 +1610,7 @@ function chartsHTML(all) {
   const played = MODES.filter(md => all.some(m => modeKeyOf(m) === md.key));
   if (chartMode !== 'all' && !played.some(md => md.key === chartMode)) chartMode = 'all';
   const tabs = [{ key: 'all', label: 'All' }].concat(played)
-    .map(md => `<button type="button" class="mtab${md.key === chartMode ? ' on' : ''}"
+    .map(md => `<button type="button" class="gmtab${md.key === chartMode ? ' on' : ''}"
         data-mode="${md.key}">${esc(md.label)}</button>`).join('');
   const tabRow = played.length
     ? `<div class="modetabs">${tabs}</div>` : '';
@@ -1701,7 +1702,7 @@ function wireModeTabs(host) {
   const bar = host.querySelector && host.querySelector('.modetabs');
   if (!bar || !bar.addEventListener) return;
   bar.addEventListener('click', ev => {
-    const btn = ev.target && ev.target.closest && ev.target.closest('.mtab');
+    const btn = ev.target && ev.target.closest && ev.target.closest('.gmtab');
     if (!btn) return;
     const key = btn.getAttribute('data-mode');
     if (!key || key === chartMode) return;
