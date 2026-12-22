@@ -29,7 +29,10 @@ and shows live match stats plus a scrolling event log while you play.
   confirmation and always leaves a `history.backup.json` copy behind.
 - **Charts tab**: matches are tracked locally (history survives restarts and
   updates) — win/loss record with streaks, a local progress line, team totals,
-  and a per-match history list. Click any player in the scoreboard to open
+  and a per-match history list. A tab row across the top filters everything
+  by game mode (1v1, 2v2, 3v3, 4v4, Heatseeker, Dropshot, Snow Day, Hoops);
+  only the modes you have actually played get a tab, and **All** shows the
+  combined view. Click any player in the scoreboard to open
   their card: stats from your shared matches plus their tracker.gg profile
   (best-effort live rank, with an "open profile" button either way).
 - Adapts to 1v1 through 4v4, keeps your team on the left, and supports the
@@ -97,7 +100,7 @@ entry, stops the tracker, and deletes the folder.
 - `history.json` — runtime match history written by the server (not shipped,
   never touched by updates; capped at 500 matches).
 - `settings.json` — display + window-mode choices, also runtime-only.
-- `test-boost.js` - 157-assertion test harness: `node test-boost.js`.
+- `test-boost.js` - 178-assertion test harness: `node test-boost.js`.
 - `build/build.ps1` — regenerates the one-file `RLlive.bat` installer **and
   syncs the installed copy** in `%LOCALAPPDATA%\RLLive` (restarting it with
   the new code when the game isn't running), so the shareable file and the

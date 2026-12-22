@@ -604,6 +604,63 @@ check('possession bar colours follow the team too',
 const chHtml = vm.runInContext('chartsHTML(DEMO_HISTORY)', sandbox);
 check('charts pane does NOT carry the clear bar',
       /Clear win\/loss data/.test(chHtml), false);
+
+/* ---- 32b: per-game-mode tabs on the Charts pane ----
+ * Demo history: pl 11 x4 (2v2), pl 10 (1v1), pl 23 (Dropshot), pl 12 (3v3). */
+check('charts pane opens with a mode tab row',
+      /class="modetabs"/.test(chHtml), true);
+check('All tab is present and selected',
+      /class="mtab on"[^>]*data-mode="all"/.test(chHtml), true);
+check('a played mode gets its own tab',
+      /data-mode="2v2"/.test(chHtml), true);
+check('Dropshot appears from its playlist id',
+      /data-mode="dropshot"/.test(chHtml), true);
+check('unplayed modes get NO tab (4v4)',
+      /data-mode="4v4"/.test(chHtml), false);
+check('unplayed modes get NO tab (heatseeker)',
+      /data-mode="heatseeker"/.test(chHtml), false);
+check('unplayed modes get NO tab (hoops)',
+      /data-mode="hoops"/.test(chHtml), false);
+check('unplayed modes get NO tab (snow day)',
+      /data-mode="snowday"/.test(chHtml), false);
+check('played-mode tabs carry their visible labels',
+      chHtml, /data-mode="2v2"[^>]*>2v2/);
+
+/* Selecting a mode filters the record bar, the sparkline and the history. */
+vm.runInContext(`chartMode = '2v2'`, sandbox);
+const twoVtwo = vm.runInContext('chartsHTML(DEMO_HISTORY)', sandbox);
+check('2v2 tab is selected once chosen',
+      /class="mtab on"[^>]*data-mode="2v2"/.test(twoVtwo), true);
+check('All tab releases when a mode is chosen',
+      /class="mtab on"[^>]*data-mode="all"/.test(twoVtwo), false);
+check('2v2 record bar shows only 2v2 results (4-0)',
+      /<span class="rw">4 W<\/span>[\s\S]*?<span class="rl">0 L<\/span>/.test(twoVtwo), true);
+check('2v2 win rate reads 100%', /class="pct">100%/.test(twoVtwo), true);
+check('2v2 history rows drop the 1v1/Dropshot matches',
+      (twoVtwo.match(/class="hrow"/g) || []).length, 4);
+check('filtered team totals count the 2v2 matches only',
+      /Matches <b>4<\/b>/.test(twoVtwo), true);
+
+vm.runInContext(`chartMode = 'dropshot'`, sandbox);
+const dsHtml = vm.runInContext('chartsHTML(DEMO_HISTORY)', sandbox);
+check('Dropshot bar shows its single match', /Matches <b>1<\/b>/.test(dsHtml), true);
+check('Dropshot row keeps its playlist name', /Dropshot/.test(dsHtml), true);
+
+/* A mode that stops having matches must fall back to All rather than
+ * render an empty pane. */
+vm.runInContext(`chartMode = 'hoops'`, sandbox);
+const back = vm.runInContext('chartsHTML(DEMO_HISTORY)', sandbox);
+check('an empty mode selection resets to All',
+      /class="mtab on"[^>]*data-mode="all"/.test(back), true);
+vm.runInContext(`chartMode = 'all'`, sandbox);
+
+/* The arena fallback classifies a generic private match as Dropshot. */
+check('Core 707 arena maps to the dropshot mode tab',
+      vm.runInContext(`modeKeyOf({ playlist: 6, arena: 'Core707_P' })`, sandbox),
+      'dropshot');
+check('a normal stadium stays out of the mode list',
+      vm.runInContext(`modeKeyOf({ playlist: 6, arena: 'Stadium_P' })`, sandbox),
+      null);
 vm.runInContext(`selectTab('settings')`, sandbox);
 check('settings pane shows the clear win/loss bar at the bottom',
       els['mbody'].innerHTML, /clrHist[^>]*>Clear win\/loss data/);

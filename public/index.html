@@ -377,6 +377,21 @@
     margin: 16px 0 9px;
   }
   .mbody .gname:first-child { margin-top: 2px; }
+  /* Game-mode tabs across the top of Charts (only played modes appear). */
+  .modetabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
+  .mtab {
+    appearance: none; border: 1px solid var(--line, #2a3350); cursor: pointer;
+    background: rgba(255,255,255,.04); color: var(--dim, #8b96b8);
+    border-radius: 999px; padding: 7px 16px;
+    font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .3px;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .mtab:hover { background: rgba(75,139,255,.14); color: var(--txt, #e8ecf8); }
+  .mtab.on {
+    background: linear-gradient(90deg, #1e6dff, #4b8bff); border-color: #4b8bff;
+    color: #fff; box-shadow: 0 2px 10px rgba(30,109,255,.35);
+  }
+
   .rec { display: flex; align-items: center; gap: 16px; }
   .rec .rw, .rec .rl { font-size: 26px; font-weight: 800; flex: 0 0 auto; }
   .rec .rw { color: #6ea8ff; }
@@ -616,6 +631,28 @@ const PLAYLISTS = {
   46:'Gridiron', 47:'Super Cube', 48:'Tactical Rumble', 49:'Spring Loaded',
   50:'Speed Demon', 52:'Gotham City Rumble', 54:'Knockout', 61:'Ranked 4v4',
 };
+
+/* ----------------------------------------------------------- chart modes
+ * The Charts tab can be filtered per game mode. A tab only appears for a
+ * mode that actually has matches; everything else stays under "All". */
+const MODES = [
+  { key: '1v1',        label: '1v1',       pls: [1, 10] },
+  { key: '2v2',        label: '2v2',       pls: [2, 11] },
+  { key: '3v3',        label: '3v3',       pls: [3, 12, 13] },
+  { key: '4v4',        label: '4v4',       pls: [4, 61] },
+  { key: 'heatseeker', label: 'Heatseeker', pls: [38, 43] },
+  { key: 'dropshot',   label: 'Dropshot',  pls: [23, 29] },
+  { key: 'snowday',    label: 'Snow Day',  pls: [15, 30] },
+  { key: 'hoops',      label: 'Hoops',     pls: [17, 27] },
+];
+
+function modeKeyOf(m) {
+  for (const md of MODES) if (md.pls.indexOf(m.playlist) !== -1) return md.key;
+  /* Private/exhibition games can carry a generic playlist id, but the arena
+   * is Core707 in Dropshot and in nothing else (same rule as isDropshot). */
+  if (typeof m.arena === 'string' && /core[\s_-]*707/i.test(m.arena)) return 'dropshot';
+  return null;
+}
 
 const $ = id => document.getElementById(id);
 let status = {};
@@ -1550,10 +1587,34 @@ function platformOf(primaryId) {
   return p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : '';
 }
 
-function chartsHTML(matches) {
-  if (!matches.length)
+/* Which game-mode tab the Charts pane is showing. Tabs only exist for modes
+ * that actually have matches, so this is always 'all' or a played mode. */
+let chartMode = 'all';
+{   // ?chart=2v2&menu=charts deep-links straight into one mode tab.
+  const c = /[?&]chart=(\w+)/.exec(location.search);
+  if (c && (c[1] === 'all' || MODES.some(md => md.key === c[1]))) chartMode = c[1];
+}
+let chartsMatches = null;    // last history payload, so tab clicks re-render instantly
+
+function filterMode(matches) {
+  if (chartMode === 'all') return matches;
+  return matches.filter(m => modeKeyOf(m) === chartMode);
+}
+
+function chartsHTML(all) {
+  if (!all.length)
     return '<div class="mhint">No matches tracked yet - play a match and it lands here.</div>';
 
+  /* Tabs: All + every mode with at least one match, in MODES order. */
+  const played = MODES.filter(md => all.some(m => modeKeyOf(m) === md.key));
+  if (chartMode !== 'all' && !played.some(md => md.key === chartMode)) chartMode = 'all';
+  const tabs = [{ key: 'all', label: 'All' }].concat(played)
+    .map(md => `<button type="button" class="mtab${md.key === chartMode ? ' on' : ''}"
+        data-mode="${md.key}">${esc(md.label)}</button>`).join('');
+  const tabRow = played.length
+    ? `<div class="modetabs">${tabs}</div>` : '';
+
+  const matches = filterMode(all);
   const rec = record(matches);
   const teamTot = k => matches.reduce((s, m) => s +
     (m.players || []).filter(p => p.team === m.myTeam)
@@ -1586,6 +1647,7 @@ function chartsHTML(matches) {
   const curStreak = rec.cur > 0 ? rec.cur + ' W' : rec.cur < 0 ? (-rec.cur) + ' L' : '-';
 
   return `
+  ${tabRow}
   <div class="gname">Record</div>
   <div class="rec">
     <span class="rw">${rec.w} W</span>
@@ -1627,7 +1689,25 @@ function renderChartsPane(host, payload) {
       host.innerHTML = '<div class="mhint">History unavailable - is the tracker server running?</div>';
       return;
     }
+    chartsMatches = matches;
     host.innerHTML = chartsHTML(matches);
+    wireModeTabs(host);
+  });
+}
+
+/* Mode tabs at the top of Charts: clicking re-renders the pane from the
+ * cached history, so switching modes is instant (no refetch). */
+function wireModeTabs(host) {
+  const bar = host.querySelector && host.querySelector('.modetabs');
+  if (!bar || !bar.addEventListener) return;
+  bar.addEventListener('click', ev => {
+    const btn = ev.target && ev.target.closest && ev.target.closest('.mtab');
+    if (!btn) return;
+    const key = btn.getAttribute('data-mode');
+    if (!key || key === chartMode) return;
+    chartMode = key;
+    host.innerHTML = chartsHTML(chartsMatches || []);
+    wireModeTabs(host);
   });
 }
 
