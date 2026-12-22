@@ -667,5 +667,17 @@ check('up to date: no badge dot on Settings',
 check('up to date: updatePending flips back to false',
       vm.runInContext('updatePending()', sandbox), false);
 
+/* ---- 34: no console window may ever pop from the server ----
+ * After an in-app update the server runs detached with NO console, so any
+ * execFile child without windowsHide would pop a visible window (tasklist
+ * alone would flash one every 2 seconds). Every execFile must hide. */
+const srvSrc = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+const execCalls = [...srvSrc.matchAll(/execFile\(/g)].length;
+const execHidden = [...srvSrc.matchAll(/execFile\(/g)]
+  .filter(m => srvSrc.slice(m.index, m.index + 300).includes('windowsHide: true')).length;
+check('server.js spawns console children via execFile', execCalls >= 5, true);
+check('every execFile sets windowsHide (no popping windows)',
+      execHidden === execCalls, true);
+
 console.log(failed ? '\nRESULT: SOME TESTS FAILED' : '\nRESULT: ALL TESTS PASSED');
 process.exit(failed ? 1 : 0);

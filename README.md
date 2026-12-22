@@ -95,7 +95,7 @@ entry, stops the tracker, and deletes the folder.
 - `history.json` — runtime match history written by the server (not shipped,
   never touched by updates; capped at 500 matches).
 - `settings.json` — display + window-mode choices, also runtime-only.
-- `test-boost.js` - 155-assertion test harness: `node test-boost.js`.
+- `test-boost.js` - 157-assertion test harness: `node test-boost.js`.
 - `build/build.ps1` — regenerates the one-file `RLlive.bat` installer **and
   syncs the installed copy** in `%LOCALAPPDATA%\RLLive` (restarting it with
   the new code when the game isn't running), so the shareable file and the

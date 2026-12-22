@@ -73,7 +73,7 @@ const UNKNOWN_LOG = path.join(__dirname, 'unknown-events.log');
  * two runtime files (server.js, index.html) plus SHA256SUMS.txt. The app
  * replaces ONLY those two - history.json and settings.json are never part
  * of an update - then restarts itself. publish.ps1 bumps VERSION. */
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const UPDATE_REPO = 'hugodward-cloud/RLlive';   // empty disables the updater
 
 function sendJson(res, code, obj) {
@@ -884,7 +884,11 @@ function openTracker() {
   const marker = EDGE_PROFILE.replace(/'/g, "''");
   const probe = `@(Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | ` +
                 `Where-Object { $_.CommandLine -like '*${marker}*' }).Count`;
-  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', probe], (err, stdout) => {
+  /* windowsHide on EVERY console child: after an in-app update the server
+   * runs detached with no console of its own, and without this flag each
+   * tasklist/powershell call would pop a visible console window. */
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', probe],
+           { windowsHide: true }, (err, stdout) => {
     if (!err && parseInt(String(stdout).trim(), 10) > 0) {
       trackerOpen = true;
       log('tracker window already open');
@@ -944,7 +948,8 @@ function reopenTracker() {
   const ps = `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | ` +
              `Where-Object { $_.CommandLine -like '*${marker}*' } | ` +
              `ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
-  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], () => {
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
+           { windowsHide: true }, () => {
     trackerOpen = false;
     log('tracker window reopening with new settings');
     setTimeout(spawnTracker, 700);
@@ -962,14 +967,16 @@ function closeTracker() {
   const ps = `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | ` +
              `Where-Object { $_.CommandLine -like '*${marker}*' } | ` +
              `ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
-  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], err => {
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
+           { windowsHide: true }, err => {
     trackerOpen = false;
     log(err ? `tracker close reported: ${err.message}` : 'tracker window closed');
   });
 }
 
 function pollGame() {
-  execFile('tasklist', ['/FI', `IMAGENAME eq ${CFG.gameExe}`, '/NH'], (err, stdout) => {
+  execFile('tasklist', ['/FI', `IMAGENAME eq ${CFG.gameExe}`, '/NH'],
+           { windowsHide: true }, (err, stdout) => {
     const running = !err && !!stdout && stdout.toUpperCase().includes(CFG.gameExe.toUpperCase());
     if (running === gameRunning) return;
     gameRunning = running;
@@ -1008,7 +1015,8 @@ function detectMonitor(done) {
     'foreach ($s in $all) { $b = $s.Bounds; $list += @{ i = $i++; name = [string]$s.DeviceName; x = $b.X; y = $b.Y; w = $b.Width; h = $b.Height; primary = [bool]$s.Primary } };',
     'ConvertTo-Json @{ screens = $list; n = $all.Count } -Depth 5',
   ].join(' ');
-  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], (err, stdout) => {
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps],
+           { windowsHide: true }, (err, stdout) => {
     if (!err) {
       try {
         const b = JSON.parse(String(stdout).trim());
