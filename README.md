@@ -1,6 +1,7 @@
 # RLlive
 
-A live Rocket League scoreboard for your second monitor. It reads the game's
+Calling all Bakkboard users that don't want to be banned!
+RLlive is a live Rocket League scoreboard for your second monitor. It reads the game's
 **official Stats API** (a local socket — no mods, no memory reading, no login)
 and shows live match stats plus a scrolling event log while you play.
 
