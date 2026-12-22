@@ -68,12 +68,16 @@ try {
   & $git commit -m "RLlive $Version" -q
   & $git tag $tag -f -a -m "RLlive $Version"
   $prev = $env:GIT_TERMINAL_PROMPT; $env:GIT_TERMINAL_PROMPT = '0'
+  $prevEap = $ErrorActionPreference
   try {
+    # git reports progress on stderr; with EAP=Stop a `2>&1` redirect turns
+    # even "Everything up-to-date" into a terminating error - relax it here.
+    $ErrorActionPreference = 'Continue'
     & $git push $authUrl main 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'git push failed' }
     & $git push $authUrl "refs/tags/$tag" 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'git push of tag failed' }
-  } finally { $env:GIT_TERMINAL_PROMPT = $prev }
+  } finally { $env:GIT_TERMINAL_PROMPT = $prev; $ErrorActionPreference = $prevEap }
 } finally { Pop-Location }
 
 # ---- 4. release with the three assets
