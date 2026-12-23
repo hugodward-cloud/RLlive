@@ -152,7 +152,10 @@ function noteUnknown(ev, data) {
   const n = (unknownCount[ev] = (unknownCount[ev] || 0) + 1);
   if (n > 5) return;                       // a few samples per name is plenty
   const line = `${new Date().toISOString()}  ${ev}  ${JSON.stringify(data).slice(0, 800)}\n`;
-  fs.appendFile(UNKNOWN_LOG, line, () => {});
+  /* Incognito: not one byte of match payload reaches disk - even for events
+   * the dashboard does not understand yet. The event NAME is still worth a
+   * line in the console log (it carries no players, scores or results). */
+  if (!settings.incognito) fs.appendFile(UNKNOWN_LOG, line, () => {});
   if (n === 1) log(`unknown Stats API event "${ev}" -> ${path.basename(UNKNOWN_LOG)}`);
 }
 
@@ -226,6 +229,7 @@ const server = http.createServer((req, res) => {
     res.write(': connected\n\n');
     send(res, { type: 'status', status });          // replay current status
     if (lastGame) send(res, { type: 'game', ...lastGame });
+    send(res, Object.assign({ type: 'me' }, meState()));   // name + incognito badge
     sse.add(res);
     req.on('close', () => sse.delete(res));
     return;
@@ -234,6 +238,39 @@ const server = http.createServer((req, res) => {
   if (url === '/history') {
     res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
     res.end(JSON.stringify({ matches: history }));
+    return;
+  }
+
+  /* Who am I, and is recording on? The bottom-left name and the player page
+   * read this. POST {confirm:"<id>"} settles an undecided identity in one tap
+   * - it only ever accepts a candidate deduced from the rosters, never an
+   * arbitrary name, so a stray POST changes nothing. */
+  if (url === '/me' && req.method === 'POST') {
+    let body = '';
+    req.on('data', c => { body += c; if (body.length > 4096) req.destroy(); });
+    req.on('end', () => {
+      let ok = false;
+      try {
+        const d = deduceMe();
+        const pick = (d.candidates || [])
+          .find(c => c.id === JSON.parse(body || '{}').confirm);
+        if (pick) {
+          me = { name: pick.name, id: pick.id, games: d.games || 0 };
+          saveMe();
+          log('player confirmed: ' + pick.name);
+          ok = true;
+        }
+      } catch (_) { /* malformed body */ }
+      res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify(Object.assign({ ok: ok }, meState())));
+      if (ok) broadcast(Object.assign({ type: 'me' }, meState()));
+    });
+    return;
+  }
+
+  if (url === '/me') {
+    res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify(meState()));
     return;
   }
 
@@ -313,11 +350,21 @@ const server = http.createServer((req, res) => {
             seen = true;
             if (VALID_MODES.has(s.mode)) { settings.mode = s.mode; ok = true; }
           }
+          /* Incognito: strictly a boolean, default OFF. Only decides whether
+           * finished matches are RECORDED - it never hides the live view. */
+          if (s && Object.prototype.hasOwnProperty.call(s, 'incognito')) {
+            seen = true;
+            if (typeof s.incognito === 'boolean') {
+              settings.incognito = s.incognito; ok = true;
+            }
+          }
         } catch (_) { /* malformed body */ }
         if (ok) {
           saveSettings();
           applyMonitor();
-          log(`settings saved: display ${resolvedIndex() + 1}, mode ${settings.mode}`);
+          log(`settings saved: display ${resolvedIndex() + 1}, mode ${settings.mode}, ` +
+              `incognito ${settings.incognito ? 'on' : 'off'}`);
+          broadcast(Object.assign({ type: 'me' }, meState()));  // rail badge updates now
         }
         res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
         res.end(JSON.stringify(Object.assign({ ok: ok && seen }, settingsObj())));
@@ -684,6 +731,112 @@ function saveHistory() {
   } catch (e) { log('history write failed: ' + e.message); }
 }
 
+/* ------------------------------------------------------------- identity
+ * WHO are you? The Stats API never says (the official docs were checked:
+ * a Player carries Name/PrimaryId/TeamNum plus SPECTATOR car state, and
+ * nothing local), so the name is deduced from your OWN team's rosters:
+ * across the last 2-3 finished matches exactly one player sits on your
+ * side every single game - team-mates rotate, you don't. A regular party
+ * queue keeps two candidates alive forever, so nothing is guessed then:
+ * the player page offers a one-tap "that's me" instead.
+ *
+ * player.json is IDENTITY, not playing data: one name, never a score, a
+ * result or a roster - which is why Incognito mode may keep writing it.
+ */
+const PLAYER_FILE = path.join(__dirname, 'player.json');
+let me = { name: null, id: null, games: 0 };
+try {
+  const p = JSON.parse(fs.readFileSync(PLAYER_FILE, 'utf8'));
+  if (p && typeof p.name === 'string' && p.name) {
+    me = { name: p.name, id: p.id || null, games: Number(p.games) || 0 };
+  }
+} catch (_) { /* first run */ }
+
+function saveMe() {
+  try {
+    const tmp = PLAYER_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(me, null, 2));
+    fs.renameSync(tmp, PLAYER_FILE);            // atomic, like history/settings
+  } catch (e) { log('player write failed: ' + e.message); }
+}
+
+/* Your side of a finished match: platform id -> display name. A match with
+ * no latched team (spectating) is skipped, never counted as evidence. */
+function teamRoster(rec) {
+  if (!rec || rec.myTeam === null || rec.myTeam === undefined) return null;
+  const out = new Map();
+  for (const p of rec.players || []) {
+    if (p.team !== rec.myTeam) continue;
+    const key = p.id || (p.name ? 'name:' + p.name : null);
+    if (key) out.set(key, p.name || key);
+  }
+  return out.size ? out : null;
+}
+
+/* Matches watched while Incognito is on: kept in memory ONLY (history.json
+ * stays untouched), so identity detection still works during a private run. */
+let liveRosters = [];   // { at, roster }
+
+/* Every roster this install knows about, oldest first. */
+function allRosters() {
+  const list = [];
+  for (const r of history) {
+    const ro = teamRoster(r);
+    if (ro) list.push({ at: r.endedAt || '', roster: ro });
+  }
+  for (const r of liveRosters) list.push(r);
+  list.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  return list.map(r => r.roster);
+}
+
+/* Intersect the last 2-3 games:
+ *   one constant player   -> { key, name, games }   that is you
+ *   several constant ones -> { candidates, games }  a party queue: ask
+ *   fewer than two games  -> { candidates: [] }     not enough evidence  */
+function deduceMe() {
+  const rosters = allRosters();
+  if (rosters.length < 2) return { candidates: [], games: rosters.length };
+  const use = rosters.slice(-3);                // the last 2 or 3 games
+  let cand = new Set(use[0].keys());
+  for (let i = 1; i < use.length && cand.size; i++)
+    cand = new Set([...cand].filter(k => use[i].has(k)));
+  const nameOf = k => {
+    for (let i = use.length - 1; i >= 0; i--) { const n = use[i].get(k); if (n) return n; }
+    return k;
+  };
+  if (cand.size === 1) {
+    const key = [...cand][0];
+    return { key, name: nameOf(key), games: use.length };
+  }
+  return { candidates: [...cand].map(k => ({ id: k, name: nameOf(k) })), games: use.length };
+}
+
+/* Recompute after every finished match. A name already learned is only ever
+ * refined by a NEW unique answer - an ambiguous party streak never blanks a
+ * name the rail is already showing. */
+function refreshMe() {
+  const hit = deduceMe();
+  if (!hit.key || (me.name === hit.name && me.id === hit.key)) return false;
+  me = { name: hit.name, id: hit.key, games: hit.games || me.games };
+  saveMe();
+  log('player identified: ' + hit.name);
+  return true;
+}
+
+/* What the dashboard is told: who we think you are, whether recording is
+ * on, and - while undecided - the constant candidates to pick from. */
+function meState() {
+  refreshMe();                               // keeps GETs honest after restarts
+  const d = deduceMe();
+  return {
+    name: me.name || null,
+    id: me.id || null,
+    games: me.games || 0,
+    incognito: !!settings.incognito,
+    candidates: me.name ? [] : (d.candidates || []),
+  };
+}
+
 /* Same team detection as the dashboard: SPECTATOR fields (Boost, Speed,
  * bHasCar) only exist for players on YOUR team. */
 function detectTeam(players) {
@@ -719,6 +872,7 @@ function trackMatch(event, d) {
   if (event === 'MatchEnded' && hSnap) {
     const id = hSnap.MatchGuid || ('t' + Date.now());
     if (hSavedId === id) return;               // exactly one record per match
+    hSavedId = id;
     const g = hSnap.Game || {};
     const teams = (g.Teams || []).map(t => ({
       n: t.TeamNum, name: t.Name || null,
@@ -746,12 +900,33 @@ function trackMatch(event, d) {
         })),
       poss: [hPoss[0], hPoss[1]],
     };
+
+    /*
+     * INCOGNITO (off by default): the match is watched live and then DROPPED.
+     * Not one byte of it reaches history.json - no result, no roster, no
+     * possession ticks. Only YOUR side's roster is kept in memory so the
+     * name at the bottom-left keeps working during a private session, and
+     * everything already recorded stays in Charts exactly as it was.
+     */
+    if (settings.incognito) {
+      const ro = teamRoster(rec);
+      if (ro) {
+        liveRosters.push({ at: rec.endedAt, roster: ro });
+        if (liveRosters.length > 12) liveRosters.shift();
+      }
+      const identified = refreshMe();
+      log('incognito: match not recorded' +
+          (identified ? ' - player identified: ' + me.name : ''));
+      if (identified) broadcast(Object.assign({ type: 'me' }, meState()));
+      return;
+    }
+
     history.push(rec);
     if (history.length > HISTORY_MAX) history.splice(0, history.length - HISTORY_MAX);
-    hSavedId = id;
     saveHistory();
     log('match saved: ' + (rec.won === null ? 'no result' : rec.won ? 'win' : 'loss') +
         ' ' + teams.map(t => t.score).join('-') + ' (' + history.length + ' in history)');
+    if (refreshMe()) broadcast(Object.assign({ type: 'me' }, meState()));
   }
 }
 
@@ -833,12 +1008,13 @@ const SETTINGS_FILE = path.join(__dirname, 'settings.json');
 const VALID_MODES = new Set(['fullscreen', 'borderless', 'windowed']);
 const MODE_DEFAULT = 'fullscreen';
 
-let settings = { monitor: null, mode: MODE_DEFAULT };   // monitor null = auto-pick
+let settings = { monitor: null, mode: MODE_DEFAULT, incognito: false };   // monitor null = auto-pick
 try {
   const s = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
   if (s && typeof s === 'object') {
     if (Number.isInteger(s.monitor) && s.monitor >= 0) settings.monitor = s.monitor;
     if (VALID_MODES.has(s.mode)) settings.mode = s.mode;
+    if (typeof s.incognito === 'boolean') settings.incognito = s.incognito;
   }
 } catch (_) { /* first run */ }
 

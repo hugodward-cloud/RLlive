@@ -750,5 +750,186 @@ check('server.js spawns console children via execFile', execCalls >= 5, true);
 check('every execFile sets windowsHide (no popping windows)',
       execHidden === execCalls, true);
 
+/* ---- 35: bottom-left name, the player page and the Incognito switch ----
+ * The Stats API has no local-player field, so the SERVER deduces the name
+ * from your own team's rosters over the last 2-3 games, the rail shows it
+ * in the bottom-left corner, and clicking it opens the player page - whose
+ * Incognito switch stops RECORDING only (live view + old charts untouched). */
+check('rail carries the identity button', /id="railMe"/.test(srcHtml), true);
+check('identity button is pinned to the bottom of the rail',
+      /\.railme \{[^}]*margin-top: auto/.test(srcHtml), true);
+check('rail ships an incognito dot on that button',
+      /class="incdot"/.test(srcHtml) && /\.railme\.inc \.incdot \{[^}]*display: block/.test(srcHtml), true);
+check('name is undecided before any game', els['railName'].textContent, 'Playing as…');
+check('undecided name is dimmed', els['railName'].classList.contains('dim'), true);
+check('incognito starts OFF (no dot on the rail)', els['railMe'].classList.contains('inc'), false);
+check('the player page is never a sidebar button',
+      /data-tab="you"/.test(els['mtabs'].innerHTML), false);
+
+els['railMe'].click();
+check('clicking the name opens the page fullscreen', els['menu'].classList.contains('full'), true);
+check('page says the identity is still pending', els['mbody'].innerHTML, /Not identified yet/);
+check('page explains the 2-3 game rule', els['mbody'].innerHTML, /after 2-3 games/);
+check('page holds the Incognito switch', els['mbody'].innerHTML, /id="incSw"/);
+check('switch renders as OFF', els['mbody'].innerHTML, /class="sw" id="incSw"/);
+check('incognito tag reads Off', els['mbody'].innerHTML, /class="youtag">Off</);
+check('page promises old Charts data survives', els['mbody'].innerHTML, /everything already in\s+Charts stays/);
+
+/* The switch talks to the SERVER (only it writes history.json). */
+const meCalls = [];
+const stubMe = body => {
+  meCalls.length = 0;
+  sandbox.fetch = (url, opts) => {
+    meCalls.push({ url, opts });
+    return syncFetch({ json: () => ({ ok: true, settings: { incognito: body } }) });
+  };
+  vm.runInContext('toggleIncognito()', sandbox);
+  delete sandbox.fetch;
+};
+stubMe(true);
+const incCall = meCalls.find(c => c.url === '/settings');
+check('switch POSTs the setting to /settings', !!incCall, true);
+check('POST body turns incognito on',
+      (incCall && incCall.opts && incCall.opts.body) || 'MISSING', '{"incognito":true}');
+check('client believes incognito is on', vm.runInContext('incognito', sandbox), true);
+check('rail dot lights up', els['railMe'].classList.contains('inc'), true);
+check('page retags to On', els['mbody'].innerHTML, /class="youtag on">On</);
+check('switch renders as ON', els['mbody'].innerHTML, /class="sw on" id="incSw"/);
+check('the page confirms recording stopped',
+      (els['youNote'] || {}).textContent || '', /no longer recorded/);
+
+stubMe(false);
+check('switch turns incognito back off', vm.runInContext('incognito', sandbox), false);
+check('rail dot clears', els['railMe'].classList.contains('inc'), false);
+check('page retags to Off again', els['mbody'].innerHTML, /class="youtag">Off</);
+
+/* The server pushes the deduced name over SSE -> rail + page repaint. */
+vm.runInContext(
+  `applyMe({ name: 'Cyphør', id: 'Epic|aa|0', games: 3, incognito: false, candidates: [] })`,
+  sandbox);
+check('SSE name paints the bottom-left rail', els['railName'].textContent, 'Cyphør');
+check('avatar takes the initial', els['railAv'].textContent, 'C');
+check('known name is no longer dimmed', els['railName'].classList.contains('dim'), false);
+check('page shows the deduced name', els['mbody'].innerHTML, /class="pname">Cyphør</);
+check('page states how many games it took', els['mbody'].innerHTML, /across your last\s+3 games/);
+check('page names the platform', els['mbody'].innerHTML, /class="mdim">Epic</);
+
+/* Ambiguity (a regular party queue) is reported as candidates, never guessed. */
+vm.runInContext(
+  `applyMe({ name: null, id: null, games: 3, incognito: false, candidates: [
+      { id: 'Epic|aa|0', name: 'Cyphør' }, { id: 'Epic|bb|0', name: 'Buddy' }] })`,
+  sandbox);
+check('undecided page asks who you are', els['mbody'].innerHTML, /Who are you\?/);
+check('both constant candidates are offered', els['mbody'].innerHTML,
+      /data-me="Epic\|aa\|0"[^>]*>Cyphør[\s\S]*data-me="Epic\|bb\|0"[^>]*>Buddy/);
+check('rail falls back to the placeholder', els['railName'].textContent, 'Playing as…');
+
+meCalls.length = 0;
+sandbox.fetch = (url, opts) => { meCalls.push({ url, opts }); return syncFetch({ json: () => ({}) }); };
+vm.runInContext(`confirmMe('not-a-candidate')`, sandbox);
+delete sandbox.fetch;
+check('an id the server never deduced is refused', meCalls.length, 0);
+
+sandbox.fetch = (url, opts) => {
+  meCalls.push({ url, opts });
+  return syncFetch({ json: () => ({
+    ok: true, name: 'Cyphør', id: 'Epic|aa|0', games: 3,
+    incognito: false, candidates: [],
+  }) });
+};
+vm.runInContext(`confirmMe('Epic|aa|0')`, sandbox);
+delete sandbox.fetch;
+const confCall = meCalls.find(c => c.url === '/me');
+check('tapping your name POSTs to /me', !!confCall, true);
+check('confirm body carries the chosen candidate',
+      (confCall && confCall.opts && confCall.opts.body) || 'MISSING',
+      '{"confirm":"Epic|aa|0"}');
+check('rail takes the confirmed name', els['railName'].textContent, 'Cyphør');
+check('page settles on the confirmed identity', els['mbody'].innerHTML, /class="pname">Cyphør</);
+
+/* ---- 36: server side - the incognito gate and the identity endpoints ---- */
+check('incognito ships default OFF', /incognito: false/.test(srvSrc), true);
+check('settings.json load restores a stored switch',
+      /typeof s\.incognito === 'boolean'\) settings\.incognito = s\.incognito/.test(srvSrc), true);
+check('settings POST accepts only a boolean incognito',
+      /hasOwnProperty\.call\(s, 'incognito'\)[\s\S]{0,200}typeof s\.incognito === 'boolean'/.test(srvSrc), true);
+const gateAt = srvSrc.indexOf('if (settings.incognito)');
+const pushAt = srvSrc.indexOf('history.push(rec)');
+check('the incognito gate sits before the only history write',
+      gateAt > 0 && pushAt > 0 && gateAt < pushAt, true);
+check('a gated match returns without recording',
+      /if \(settings\.incognito\) \{[\s\S]{0,900}?\n      return;\n    \}/.test(srvSrc), true);
+check('unknown-event payloads also stop hitting disk while private',
+      /if \(!settings\.incognito\) fs\.appendFile\(UNKNOWN_LOG/.test(srvSrc), true);
+check('server exposes GET /me', /url === '\/me'\)/.test(srvSrc), true);
+check('POST /me only accepts a deduced candidate',
+      /\.find\(c => c\.id === JSON\.parse\(body \|\| '\{\}'\)\.confirm\)/.test(srvSrc), true);
+check('SSE pushes identity + incognito to every page',
+      /Object\.assign\(\{ type: 'me' \}, meState\(\)\)/.test(srvSrc), true);
+check('the live view is never gated - only recording is',
+      srvSrc.indexOf('if (settings.incognito)') > srvSrc.indexOf("event === 'MatchEnded'"), true);
+
+/* ---- 37: the deduced-name heuristic, run for real ----
+ * Extracted straight from server.js and executed on synthetic rosters, so
+ * the rule ("the one player on your side in the last 2-3 games") is tested,
+ * not just the fact that the code mentions it. */
+const idStart = srvSrc.indexOf('function teamRoster');
+const idEnd = srvSrc.indexOf('/* What the dashboard is told');
+check('identity functions are present in server.js', idStart > 0 && idEnd > idStart, true);
+const idCtx = { history: [] };
+vm.createContext(idCtx);
+vm.runInContext(srvSrc.slice(idStart, idEnd), idCtx);
+const deduce = (hist, live) => JSON.parse(vm.runInContext(
+  'history = ' + JSON.stringify(hist) +
+  '; liveRosters = ' + JSON.stringify(live || []) +
+  '; JSON.stringify(deduceMe())', idCtx));
+const mkGame = (at, myTeam, mine, theirs) => ({
+  endedAt: at, myTeam,
+  players: mine.map(x => ({ id: x[0], name: x[1], team: myTeam }))
+            .concat(theirs.map(x => ({ id: x[0], name: x[1],
+                                       team: myTeam === 1 ? 0 : 1 }))),
+});
+const OPP = [['Epic|zz|0', 'Foe'], ['Epic|yy|0', 'Rival2']];
+const solo  = mkGame('2026-12-22T10:00:00.000Z', 1, [['Epic|aa|0', 'Cyphør']], OPP);
+const duo   = mkGame('2026-12-22T10:20:00.000Z', 1,
+                     [['Epic|aa|0', 'Cyphør'], ['Epic|bb|0', 'Buddy']], OPP);
+const trio  = mkGame('2026-12-22T10:40:00.000Z', 1,
+                     [['Epic|aa|0', 'Cyphør'], ['Epic|cc|0', 'RandomOne']], OPP);
+const spect = mkGame('2026-12-22T10:50:00.000Z', null, [], []);
+/* the same party queue three games running: nobody can be picked out */
+const PARTY = [['Epic|aa|0', 'Cyphør'], ['Epic|bb|0', 'Buddy']];
+const p1 = mkGame('2026-12-21T10:00:00.000Z', 1, PARTY, OPP);
+const p2 = mkGame('2026-12-21T10:20:00.000Z', 1, PARTY, OPP);
+const p3 = mkGame('2026-12-21T10:40:00.000Z', 0, PARTY, OPP);   // side flips, party stays
+
+const asJson = v => JSON.stringify(v);
+
+check('one game is not enough to claim a name',
+      asJson(deduce([solo])), asJson({ candidates: [], games: 1 }));
+check('two games with you alone pin the name down',
+      asJson(deduce([solo, trio])),
+      asJson({ key: 'Epic|aa|0', name: 'Cyphør', games: 2 }));
+check('rotating team-mates never survive the intersection',
+      asJson(deduce([solo, duo, trio])),
+      asJson({ key: 'Epic|aa|0', name: 'Cyphør', games: 3 }));
+check('the opponents are never candidates',
+      asJson(deduce([solo, trio])).includes('Foe'), false);
+const partyHit = deduce([p1, p2, p3]);
+check('a constant party queue stays undecided (no guessing)',
+      partyHit.key, undefined);
+check('both party candidates are offered with their names',
+      asJson(partyHit.candidates),
+      asJson([{ id: 'Epic|aa|0', name: 'Cyphør' }, { id: 'Epic|bb|0', name: 'Buddy' }]));
+check('a spectating match is skipped, not counted as evidence',
+      asJson(deduce([solo, spect, trio])),
+      asJson({ key: 'Epic|aa|0', name: 'Cyphør', games: 2 }));
+const liveHit = JSON.parse(vm.runInContext(
+  'history = ' + JSON.stringify([solo]) +
+  '; liveRosters = [{ at: ' + JSON.stringify(trio.endedAt) +
+  ', roster: teamRoster(' + JSON.stringify(trio) + ') }]' +
+  '; JSON.stringify(deduceMe())', idCtx));
+check('a match watched under incognito still counts as evidence',
+      asJson(liveHit), asJson({ key: 'Epic|aa|0', name: 'Cyphør', games: 2 }));
+
 console.log(failed ? '\nRESULT: SOME TESTS FAILED' : '\nRESULT: ALL TESTS PASSED');
 process.exit(failed ? 1 : 0);
