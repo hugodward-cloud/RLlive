@@ -858,7 +858,7 @@ const pushAt = srvSrc.indexOf('history.push(rec)');
 check('the incognito gate sits before the only history write',
       gateAt > 0 && pushAt > 0 && gateAt < pushAt, true);
 check('a gated match returns without recording',
-      /if \(settings\.incognito\) \{[\s\S]{0,900}?\n      return;\n    \}/.test(srvSrc), true);
+      /if \(settings\.incognito\) \{[\s\S]{0,900}?\r?\n\s+return;\r?\n\s+\}/.test(srvSrc), true);
 check('unknown-event payloads also stop hitting disk while private',
       /if \(!settings\.incognito\) fs\.appendFile\(UNKNOWN_LOG/.test(srvSrc), true);
 check('server exposes GET /me', /url === '\/me'\)/.test(srvSrc), true);
@@ -930,6 +930,17 @@ const liveHit = JSON.parse(vm.runInContext(
   '; JSON.stringify(deduceMe())', idCtx));
 check('a match watched under incognito still counts as evidence',
       asJson(liveHit), asJson({ key: 'Epic|aa|0', name: 'Cyphør', games: 2 }));
+
+/* A tie in the last 3 games is widened to the WHOLE history before anything
+ * is offered as a guess: you are in every one of your own games, a regular
+ * team-mate can easily have missed one. Only a tie that survives the entire
+ * history stays undecided. */
+const e1 = mkGame('2026-12-20T10:00:00.000Z', 1, [['Epic|aa|0', 'Cyphør']], OPP);
+const e2 = mkGame('2026-12-20T10:20:00.000Z', 1, [['Epic|aa|0', 'Cyphør']], OPP);
+const widened = deduce([e1, e2, p1, p2, p3]);
+check('last-3 tie widens to the whole history', widened.key, 'Epic|aa|0');
+check('widening counts every game it used', widened.games, 5);
+check('a tie that survives the whole history stays a tie', partyHit.games, 3);
 
 console.log(failed ? '\nRESULT: SOME TESTS FAILED' : '\nRESULT: ALL TESTS PASSED');
 process.exit(failed ? 1 : 0);

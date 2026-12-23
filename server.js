@@ -789,26 +789,44 @@ function allRosters() {
   return list.map(r => r.roster);
 }
 
-/* Intersect the last 2-3 games:
+/* Intersect the games you have on record:
  *   one constant player   -> { key, name, games }   that is you
  *   several constant ones -> { candidates, games }  a party queue: ask
- *   fewer than two games  -> { candidates: [] }     not enough evidence  */
+ *   fewer than two games  -> { candidates: [] }     not enough evidence
+ *
+ * The first pass looks at the last 2-3 games (fresh evidence, and the spec's
+ * "after 2-3 games"). When that leaves a TIE - a regular party queue, where
+ * both names sit on your side every time - the window widens to EVERY game
+ * on record before anything is offered as a guess: you are in all of your own
+ * history, a team-mate can easily have missed one. Only a tie across the
+ * whole history stays undecided. */
 function deduceMe() {
   const rosters = allRosters();
   if (rosters.length < 2) return { candidates: [], games: rosters.length };
-  const use = rosters.slice(-3);                // the last 2 or 3 games
-  let cand = new Set(use[0].keys());
-  for (let i = 1; i < use.length && cand.size; i++)
-    cand = new Set([...cand].filter(k => use[i].has(k)));
   const nameOf = k => {
-    for (let i = use.length - 1; i >= 0; i--) { const n = use[i].get(k); if (n) return n; }
+    for (let i = rosters.length - 1; i >= 0; i--) {
+      const n = rosters[i].get(k); if (n) return n;
+    }
     return k;
   };
-  if (cand.size === 1) {
-    const key = [...cand][0];
-    return { key, name: nameOf(key), games: use.length };
-  }
-  return { candidates: [...cand].map(k => ({ id: k, name: nameOf(k) })), games: use.length };
+  const intersect = list => {
+    let cand = new Set(list[0].keys());
+    for (let i = 1; i < list.length && cand.size; i++)
+      cand = new Set([...cand].filter(k => list[i].has(k)));
+    return cand;
+  };
+  const settle = (cand, games) => {
+    if (cand.size === 1) {
+      const key = [...cand][0];
+      return { key, name: nameOf(key), games };
+    }
+    return { candidates: [...cand].map(k => ({ id: k, name: nameOf(k) })), games };
+  };
+
+  const fresh = intersect(rosters.slice(-3));
+  if (fresh.size === 1) return settle(fresh, Math.min(3, rosters.length));
+  const all = intersect(rosters);
+  return settle(all.size ? all : fresh, rosters.length);
 }
 
 /* Recompute after every finished match. A name already learned is only ever

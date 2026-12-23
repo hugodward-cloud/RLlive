@@ -110,7 +110,7 @@ entry, stops the tracker, and deletes the folder.
 - `settings.json` — display + window-mode choices, also runtime-only.
 - `player.json` — your deduced display name (identity only, never match
   data), written by the server; runtime-only like the two above.
-- `test-boost.js` - 239-assertion test harness: `node test-boost.js`.
+- `test-boost.js` - 242-assertion test harness: `node test-boost.js`.
 - `build/build.ps1` — regenerates the one-file `RLlive.bat` installer **and
   syncs the installed copy** in `%LOCALAPPDATA%\RLLive` (restarting it with
   the new code when the game isn't running), so the shareable file and the
