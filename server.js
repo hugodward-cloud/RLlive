@@ -989,20 +989,38 @@ function trackerProfileUrl(platform, id) {
   return `${TRACKER_SITE}/profile/${mapTrackerPlatform(platform)}/${id}`;
 }
 
+/* Verified against the live response: every competitive segment carries
+ * stats.tier.metadata.name ("Bronze II"), stats.division.metadata.name
+ * ("Division III") and stats.rating.value (MMR); total wins sit on the
+ * "Lifetime" segment as stats.wins.value. There is no stats.rank at all.
+ * The card shows the player's MAIN playlist - the ranked segment with the
+ * most matches played - and Casual never counts as a rank. */
 function pickTrackerStats(j) {
   try {
     const segs = (j && j.data && j.data.segments) || [];
+    let best = null;
+    let wins = null;
     for (const s of segs) {
       const st = s.stats || {};
-      const rank = st.rank && ((st.rank.metadata && st.rank.metadata.rankName) || st.rank.value);
-      const mmr  = st.rating && (st.rating.value !== undefined ? st.rating.value : st.rating.displayValue);
-      const wins = st.wins && (st.wins.value !== undefined ? st.wins.value : st.wins.displayValue);
-      if (rank || (mmr !== undefined && mmr !== null)) {
-        return { tier: (s.metadata && s.metadata.name) || null,
-                 rank: rank || null, mmr: mmr !== undefined ? mmr : null,
-                 wins: wins !== undefined ? wins : null };
+      const name = (s.metadata && s.metadata.name) || '';
+      if (name === 'Lifetime') {
+        const w = st.wins;
+        if (w) wins = w.value !== undefined ? w.value : w.displayValue;
+        continue;
+      }
+      if (name === 'Casual') continue;
+      const tier = st.tier && st.tier.metadata && st.tier.metadata.name;
+      const mmr = st.rating && st.rating.value;
+      if (!tier || mmr === undefined || mmr === null) continue;   // peak-only rows
+      const played = (st.matchesPlayed && st.matchesPlayed.value) || 0;
+      if (!best || played > best.played) {
+        const div = st.division && st.division.metadata && st.division.metadata.name;
+        best = { name, tier: div ? `${tier} ${div}` : tier, mmr, played };
       }
     }
+    if (!best) return { tier: null, rank: null, mmr: null, wins: wins !== undefined ? wins : null };
+    return { tier: best.name, rank: best.tier, mmr: best.mmr,
+             wins: wins !== undefined ? wins : null };
   } catch (_) { /* unexpected shape */ }
   return null;
 }
@@ -1026,6 +1044,15 @@ function parseTrackerBody(stdout) {
   return { ok: false, reason: 'blocked' };
 }
 
+/* One shared lane for every pull: their WAF challenges bursts, so pulls are
+ * spaced globally, concurrent requests for the same player share a single
+ * pull, and one challenge cools the WHOLE bridge for 15 minutes (a per-key
+ * cooldown alone would still burn one doomed request per player). */
+const TRACKER_SPACING_MS = 10e3;
+const trackerPending = new Map();   // key -> [cb] waiting on one in-flight pull
+let trackerNextAt = 0;              // earliest time the next curl may start
+let trackerBlockedUntil = 0;        // global challenge cooldown
+
 function getTracker(platform, id, cb) {
   const key = platform + '/' + id;
   const hit = trackerCache.get(key);
@@ -1035,17 +1062,27 @@ function getTracker(platform, id, cb) {
            : hit && hit.data.reason === 'challenge' ? 900e3
            : 60e3;
   if (hit && Date.now() - hit.t < ttl) return cb(hit.data);
+  if (Date.now() < trackerBlockedUntil) return cb({ ok: false, reason: 'challenge' });
+  if (trackerPending.has(key)) return trackerPending.get(key).push(cb);
+  trackerPending.set(key, [cb]);
 
-  const url = `${TRACKER_API}/${mapTrackerPlatform(platform)}/${encodeURIComponent(id)}`;
-  const args = ['-s', '--compressed', '--max-time', '10', '-A', TRACKER_UA]
-    .concat(TRACKER_HEADERS, [url]);
-  execFile('curl.exe', args, { windowsHide: true, timeout: 15000 }, (err, stdout) => {
-    const data = (err || !stdout) ? { ok: false, reason: 'blocked' }
-                                  : parseTrackerBody(stdout);
-    if (data.ok) data.url = trackerProfileUrl(platform, id);
-    trackerCache.set(key, { t: Date.now(), data });
-    cb(data);
-  });
+  const wait = Math.max(0, trackerNextAt - Date.now());
+  trackerNextAt = Math.max(Date.now(), trackerNextAt) + TRACKER_SPACING_MS;
+  setTimeout(() => {
+    const url = `${TRACKER_API}/${mapTrackerPlatform(platform)}/${encodeURIComponent(id)}`;
+    const args = ['-s', '--compressed', '--max-time', '10', '-A', TRACKER_UA]
+      .concat(TRACKER_HEADERS, [url]);
+    execFile('curl.exe', args, { windowsHide: true, timeout: 15000 }, (err, stdout) => {
+      const data = (err || !stdout) ? { ok: false, reason: 'blocked' }
+                                    : parseTrackerBody(stdout);
+      if (data.ok) data.url = trackerProfileUrl(platform, id);
+      if (data.reason === 'challenge') trackerBlockedUntil = Date.now() + 900e3;
+      trackerCache.set(key, { t: Date.now(), data });
+      const waiting = trackerPending.get(key) || [];
+      trackerPending.delete(key);
+      for (const reply of waiting) reply(data);
+    });
+  }, wait);
 }
 
 /* ------------------------------------------------------------- settings

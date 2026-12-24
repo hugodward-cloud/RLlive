@@ -783,15 +783,28 @@ check('server passes epic through unchanged',
       vm.runInContext(`mapTrackerPlatform('Epic')`, trkCtx), 'epic');
 const trkSample = JSON.stringify({
   data: { platformInfo: { platformSlug: 'epic' }, segments: [
-    { metadata: { name: 'Ranked Doubles 2v2' },
-      stats: { rank: { value: 3, metadata: { rankName: 'Champion II' } },
-               rating: { value: 1234 }, wins: { value: 42 } } }] },
+    { metadata: { name: 'Lifetime' }, stats: { wins: { value: 42 } } },
+    { metadata: { name: 'Ranked Doubles 2v2' }, stats: {
+        tier: { metadata: { name: 'Champion II' } },
+        division: { metadata: { name: 'Division I' } },
+        rating: { value: 1234 }, matchesPlayed: { value: 30 } } },
+    { metadata: { name: 'Ranked Duel 1v1' }, stats: {
+        tier: { metadata: { name: 'Gold I' } },
+        division: { metadata: { name: 'Division II' } },
+        rating: { value: 500 }, matchesPlayed: { value: 5 } } },
+    { metadata: { name: 'Casual' }, stats: {
+        tier: { metadata: { name: 'Unranked' } },
+        rating: { value: 9999 }, matchesPlayed: { value: 500 } } },
+    { metadata: { name: 'Hoops' }, stats: { peakRating: { value: 4000 } } },
+  ] },
 });
 const trkOk = JSON.parse(vm.runInContext(
   'JSON.stringify(parseTrackerBody(' + JSON.stringify(trkSample) + '))', trkCtx));
-check('a profile body becomes ok with rank, mmr and wins',
-      [trkOk.ok, trkOk.rank, trkOk.mmr, trkOk.wins].join('|'),
-      'true|Champion II|1234|42');
+check('a profile body becomes ok with main-playlist rank, mmr and wins',
+      [trkOk.ok, trkOk.tier, trkOk.rank, trkOk.mmr, trkOk.wins].join('|'),
+      'true|Ranked Doubles 2v2|Champion II Division I|1234|42');
+check('the most-played ranked playlist wins over a more-rated casual one',
+      trkOk.mmr, 1234);
 const trkMiss = JSON.parse(vm.runInContext(
   `JSON.stringify(parseTrackerBody('{"errors":[{"code":"NotFound","message":"Not found"}]}'))`,
   trkCtx));
@@ -808,6 +821,11 @@ check('the route lets digit platforms through (ps4/ps5)',
       srvSrc.includes('^[a-z0-9]{2,6}$'), true);
 check('a Warden challenge backs the cache off instead of hammering',
       srvSrc.includes('Warden') && srvSrc.includes('900e3'), true);
+check('pulls share one spaced lane so bursts never trip the WAF',
+      srvSrc.includes('TRACKER_SPACING_MS') && srvSrc.includes('trackerNextAt') &&
+      srvSrc.includes('trackerBlockedUntil'), true);
+check('concurrent requests for one player share a single pull',
+      srvSrc.includes('trackerPending'), true);
 
 /* ---- 35: bottom-left name, the player page and the Incognito switch ----
  * The Stats API has no local-player field, so the SERVER deduces the name
