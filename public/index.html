@@ -40,7 +40,7 @@
   }
   .brand {
     font-size: 20px; font-weight: 800; letter-spacing: 3px;
-    color: var(--dim);
+    color: var(--dim); text-decoration: none;
   }
   .brand b { color: var(--txt); }
   .status { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--dim); }
@@ -79,6 +79,7 @@
     border-bottom: 1px solid var(--line);
     font-size: 19px;
   }
+  .rail .brand:hover { background: rgba(255,255,255,.04); }
   .mtabs {
     display: flex; flex-direction: column;
     padding-top: 10px;
@@ -574,7 +575,10 @@
      navigate, render = pane). -->
 <div id="menu" class="menu">
   <div class="rail">
-    <div class="brand">RL<b>LIVE</b></div>
+    <!-- The logo is a link: click it to open the project on GitHub. -->
+    <a class="brand" href="https://github.com/hugodward-cloud/RLlive"
+       target="_blank" rel="noopener"
+       title="RLlive on GitHub">RL<b>LIVE</b></a>
     <div class="mtabs" id="mtabs"></div>
     <!-- Bottom-left identity: the name deduced from your own team's rosters
          over the last 2-3 games (the Stats API never says which player you

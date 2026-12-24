@@ -453,9 +453,13 @@ check('sidebar ships visible (no hidden class)',
       /<div id="menu" class="menu">/.test(html), true);
 check('hamburger button is gone from the markup', /id="menuBtn"/.test(html), false);
 check('logo sits on top of the sidebar rail',
-      /<div class="rail">\s*<div class="brand">RL<b>LIVE<\/b><\/div>/.test(html), true);
+      /<div class="rail">[\s\S]*?<a class="brand"[^>]*>RL<b>LIVE<\/b><\/a>/.test(html), true);
 check('header no longer carries the logo',
       /<header>(?:(?!<\/header>)[\s\S])*class="brand"/.test(html), false);
+check('clicking the logo opens the RLlive repo',
+      /<a class="brand" href="https:\/\/github\.com\/hugodward-cloud\/RLlive"/.test(html), true);
+check('the logo link opens a new tab without giving it window access',
+      /<a class="brand"[^>]*target="_blank"[^>]*rel="noopener"/.test(html), true);
 const menuEl = document.getElementById('menu');   // created on first access
 check('sidebar starts visible', menuEl.classList.contains('hidden'), false);
 check('tab bar is rendered from the TABS registry',
