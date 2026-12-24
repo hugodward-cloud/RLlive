@@ -1797,10 +1797,13 @@ function playerStats(matches, key) {
 
 function buildTrackerUrl(primaryId) {
   const seg = String(primaryId || '').split('|');
-  const platform = (seg[0] || '').toLowerCase();
+  const raw = (seg[0] || '').toLowerCase();
   const id = seg[1] || '';
+  /* The Stats API says ps4/ps5; tracker.gg calls it psn. The site also
+   * moved off its old (now dead) subdomain host onto tracker.gg itself. */
+  const platform = (raw === 'ps4' || raw === 'ps5') ? 'psn' : raw;
   if (!/^(epic|steam|psn|xbox|switch)$/.test(platform) || !id) return null;
-  return `https://rocketleague.tracker.gg/rocket-league/profile/${platform}/${id}`;
+  return `https://tracker.gg/rocket-league/profile/${platform}/${id}`;
 }
 function platformOf(primaryId) {
   const p = String(primaryId || '').split('|')[0] || '';
@@ -2101,8 +2104,9 @@ function renderPlayerPane(host, player) {
       window.open(turl, '_blank', 'noopener');
     });
 
-    /* Live pull: best-effort - tracker.gg blocks non-browser clients, so the
-     * "blocked" text below is the expected result today. */
+    /* Live pull through the server: the page itself is CORS-blocked from
+     * api.tracker.gg, so the server does the fetch (it carries tracker.gg's
+     * site-context headers). Any failure degrades to the button. */
     const liveEl = host.querySelector && host.querySelector('#tlive');
     if (liveEl && turl && typeof fetch === 'function') {
       const seg = String(player.id).split('|');
@@ -2110,11 +2114,18 @@ function renderPlayerPane(host, player) {
         .then(r => r.json())
         .then(j => {
           if (menuTab !== 'charts' || !liveEl.isConnected) return;
-          liveEl.innerHTML = j && j.ok
-            ? `${j.rank ? 'Rank <b>' + esc(String(j.rank)) + '</b>' : ''}` +
-              `${j.mmr !== null && j.mmr !== undefined ? ' &middot; <b>' + esc(String(j.mmr)) + '</b> MMR' : ''}` +
-              `${j.wins !== null && j.wins !== undefined ? ' &middot; <b>' + esc(String(j.wins)) + '</b> wins' : ''}`
-            : 'Live stats blocked by tracker.gg right now - use the button.';
+          if (!j || !j.ok) {
+            liveEl.textContent = j && j.reason === 'no-profile'
+              ? 'No tracker.gg profile for this player - use the button.'
+              : 'Live stats unavailable right now - use the button.';
+            return;
+          }
+          const bits = [];
+          if (j.rank) bits.push('Rank <b>' + esc(String(j.rank)) + '</b>');
+          if (j.mmr !== null && j.mmr !== undefined) bits.push('<b>' + esc(String(j.mmr)) + '</b> MMR');
+          if (j.wins !== null && j.wins !== undefined) bits.push('<b>' + esc(String(j.wins)) + '</b> wins');
+          liveEl.innerHTML = bits.length ? bits.join(' &middot; ')
+                                         : 'Profile found - no ranked data yet.';
         })
         .catch(() => {
           if (liveEl.isConnected) liveEl.textContent = 'Live stats unavailable - use the button.';

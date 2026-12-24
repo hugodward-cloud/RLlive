@@ -563,10 +563,16 @@ check('Nova scored across the demos', ps.goals > 0, true);
 
 check('epic id builds a tracker.gg profile URL',
       vm.runInContext(`buildTrackerUrl('Epic|abc123|0')`, sandbox),
-      'https://rocketleague.tracker.gg/rocket-league/profile/epic/abc123');
+      'https://tracker.gg/rocket-league/profile/epic/abc123');
 check('steam id builds a tracker.gg profile URL',
       vm.runInContext(`buildTrackerUrl('Steam|76561198000000000|1')`, sandbox),
-      'https://rocketleague.tracker.gg/rocket-league/profile/steam/76561198000000000');
+      'https://tracker.gg/rocket-league/profile/steam/76561198000000000');
+check('the Stats API ps4 slug maps to tracker.gg psn',
+      vm.runInContext(`buildTrackerUrl('PS4|7872176764328468145|0')`, sandbox),
+      'https://tracker.gg/rocket-league/profile/psn/7872176764328468145');
+check('ps5 maps to psn too',
+      vm.runInContext(`buildTrackerUrl('PS5|12345|0')`, sandbox),
+      'https://tracker.gg/rocket-league/profile/psn/12345');
 check('unknown platforms are refused',
       vm.runInContext(`buildTrackerUrl('Wii|123|0')`, sandbox), null);
 check('a missing id yields null', vm.runInContext(`buildTrackerUrl(null)`, sandbox), null);
@@ -749,6 +755,59 @@ const execHidden = [...srvSrc.matchAll(/execFile\(/g)]
 check('server.js spawns console children via execFile', execCalls >= 5, true);
 check('every execFile sets windowsHide (no popping windows)',
       execHidden === execCalls, true);
+
+/* ---- tracker.gg bridge: slug, headers, hosts, body parsing ---- */
+check('the pull uses the slug tracker.gg actually serves',
+      /api\/v2\/rocket-league\/standard\/profile/.test(srvSrc), true);
+check('the dead rocketleague.tracker.gg host is gone from the server',
+      srvSrc.includes('rocketleague.tracker.gg'), false);
+check('the pull runs through curl.exe, window hidden',
+      /execFile\('curl\.exe'[\s\S]{0,200}?windowsHide: true/.test(srvSrc), true);
+check('the pull carries the site-context headers the SPA sends',
+      srvSrc.includes("'Origin: https://tracker.gg'") &&
+      srvSrc.includes("'sec-fetch-site: same-site'"), true);
+check('the profile button host is tracker.gg now',
+      srcHtml.includes('https://tracker.gg/rocket-league/profile/'), true);
+check('the dead host is gone from the page too',
+      srcHtml.includes('rocketleague.tracker.gg'), false);
+
+/* The pure pieces, executed for real against real response bodies. */
+const trkStart = srvSrc.indexOf('function mapTrackerPlatform');
+const trkEnd = srvSrc.indexOf('function getTracker');
+check('the bridge pieces are extractable', trkStart > 0 && trkEnd > trkStart, true);
+const trkCtx = {};
+vm.createContext(trkCtx);
+vm.runInContext(srvSrc.slice(trkStart, trkEnd), trkCtx);
+check('server maps PS4 to psn', vm.runInContext(`mapTrackerPlatform('PS4')`, trkCtx), 'psn');
+check('server passes epic through unchanged',
+      vm.runInContext(`mapTrackerPlatform('Epic')`, trkCtx), 'epic');
+const trkSample = JSON.stringify({
+  data: { platformInfo: { platformSlug: 'epic' }, segments: [
+    { metadata: { name: 'Ranked Doubles 2v2' },
+      stats: { rank: { value: 3, metadata: { rankName: 'Champion II' } },
+               rating: { value: 1234 }, wins: { value: 42 } } }] },
+});
+const trkOk = JSON.parse(vm.runInContext(
+  'JSON.stringify(parseTrackerBody(' + JSON.stringify(trkSample) + '))', trkCtx));
+check('a profile body becomes ok with rank, mmr and wins',
+      [trkOk.ok, trkOk.rank, trkOk.mmr, trkOk.wins].join('|'),
+      'true|Champion II|1234|42');
+const trkMiss = JSON.parse(vm.runInContext(
+  `JSON.stringify(parseTrackerBody('{"errors":[{"code":"NotFound","message":"Not found"}]}'))`,
+  trkCtx));
+check('NotFound becomes an honest no-profile', trkMiss.reason, 'no-profile');
+const trkHtml = JSON.parse(vm.runInContext(
+  `JSON.stringify(parseTrackerBody('<!doctype html><title>Access Blocked</title>'))`, trkCtx));
+check('an Access Blocked page stays blocked',
+      trkHtml.ok + '/' + trkHtml.reason, 'false/blocked');
+const trk500 = JSON.parse(vm.runInContext(
+  `JSON.stringify(parseTrackerBody('{"errors":[{"code":null,"message":"An unhandled exception"}]}'))`,
+  trkCtx));
+check('a TRN 500 is not mistaken for a profile', trk500.ok, false);
+check('the route lets digit platforms through (ps4/ps5)',
+      srvSrc.includes('^[a-z0-9]{2,6}$'), true);
+check('a Warden challenge backs the cache off instead of hammering',
+      srvSrc.includes('Warden') && srvSrc.includes('900e3'), true);
 
 /* ---- 35: bottom-left name, the player page and the Incognito switch ----
  * The Stats API has no local-player field, so the SERVER deduces the name

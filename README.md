@@ -33,8 +33,9 @@ and shows live match stats plus a scrolling event log while you play.
   by game mode (1v1, 2v2, 3v3, 4v4, Heatseeker, Dropshot, Snow Day, Hoops);
   only the modes you have actually played get a tab, and **All** shows the
   combined view. Click any player in the scoreboard to open
-  their card: stats from your shared matches plus their tracker.gg profile
-  (best-effort live rank, with an "open profile" button either way).
+  their card: stats from your shared matches plus a live pull of their
+  tracker.gg profile (rank, MMR and wins — best-effort, cached five
+  minutes, with an "open profile" button as the fallback).
 - **Your name, bottom-left, and Incognito mode**: the Stats API never says
   which player you are, so the tracker works it out from your own team's
   roster across the last **2–3 games** — the one name that is on your side
@@ -110,7 +111,7 @@ entry, stops the tracker, and deletes the folder.
 - `settings.json` — display + window-mode choices, also runtime-only.
 - `player.json` — your deduced display name (identity only, never match
   data), written by the server; runtime-only like the two above.
-- `test-boost.js` - 242-assertion test harness: `node test-boost.js`.
+- `test-boost.js` - 259-assertion test harness: `node test-boost.js`.
 - `build/build.ps1` — regenerates the one-file `RLlive.bat` installer **and
   syncs the installed copy** in `%LOCALAPPDATA%\RLLive` (restarting it with
   the new code when the game isn't running), so the shareable file and the

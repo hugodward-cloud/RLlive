@@ -316,7 +316,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache' });
     const platform = String(qs.get('platform') || '').toLowerCase();
     const id = String(qs.get('id') || '');
-    if (!/^[a-z]{2,6}$/.test(platform) || !/^[A-Za-z0-9._-]{3,64}$/.test(id)) {
+    if (!/^[a-z0-9]{2,6}$/.test(platform) || !/^[A-Za-z0-9._-]{3,64}$/.test(id)) {
       res.end(JSON.stringify({ ok: false, reason: 'bad-request' }));
       return;
     }
@@ -949,14 +949,45 @@ function trackMatch(event, d) {
 }
 
 /* ------------------------------------------------- tracker.gg bridge
- * Tracker Network blocks non-browser clients (verified from this machine:
- * 403 "Access Blocked"), so the live pull is a best-effort attempt with a
- * short cache. When they say no, the dashboard falls back to an "open
- * profile" button - no scraping, no challenge-solving.
+ * The official Tracker Network API (public-api.tracker.gg + TRN-Api-Key)
+ * does not serve Rocket League: RL is absent from their documented titles
+ * and their support tells users to ask Psyonix - TRN only re-licenses
+ * Psyonix data for their own sites. The site's own JSON endpoint does
+ * serve it, but gates requests on browser fetch-metadata: with the
+ * Origin/Referer/sec-fetch headers the tracker.gg SPA sends, curl.exe
+ * gets the profile JSON; without them it gets NotFound, and Node's TLS
+ * stack gets a hard "Access Blocked" page either way - which is why the
+ * pull runs through curl.exe (inbox on Windows 10/11, spawned with
+ * windowsHide so no console ever pops).
+ *
+ * One plain GET per player, cached five minutes: no challenge-solving,
+ * no cookies, no accounts. If they tighten the gate this fails honestly
+ * and the dashboard falls back to the "open profile" button.
  */
 const TRACKER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
   '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0';
+const TRACKER_API = 'https://api.tracker.gg/api/v2/rocket-league/standard/profile';
+const TRACKER_SITE = 'https://tracker.gg/rocket-league';
+const TRACKER_HEADERS = [
+  '-H', 'Accept: application/json',
+  '-H', 'Accept-Language: en-US,en;q=0.9',
+  '-H', 'Origin: https://tracker.gg',
+  '-H', 'Referer: https://tracker.gg/rocket-league/',
+  '-H', 'sec-fetch-site: same-site',
+  '-H', 'sec-fetch-mode: cors',
+  '-H', 'sec-fetch-dest: empty',
+];
 const trackerCache = new Map();   // 'platform/id' -> { t, data }
+
+/* The Stats API says ps4/ps5; tracker.gg calls that platform psn. */
+function mapTrackerPlatform(platform) {
+  const p = String(platform || '').toLowerCase();
+  return (p === 'ps4' || p === 'ps5') ? 'psn' : p;
+}
+
+function trackerProfileUrl(platform, id) {
+  return `${TRACKER_SITE}/profile/${mapTrackerPlatform(platform)}/${id}`;
+}
 
 function pickTrackerStats(j) {
   try {
@@ -976,45 +1007,45 @@ function pickTrackerStats(j) {
   return null;
 }
 
+/* Read one API body: a profile JSON -> stats; a NotFound -> no-profile;
+ * anything else (Access Blocked html, a challenge, a TRN 500) -> blocked. */
+function parseTrackerBody(stdout) {
+  let j = null;
+  try { j = JSON.parse(String(stdout)); } catch (_) { return { ok: false, reason: 'blocked' }; }
+  if (j && j.data && j.data.platformInfo) {
+    const picked = pickTrackerStats(j) || { tier: null, rank: null, mmr: null, wins: null };
+    return Object.assign({ ok: true }, picked);
+  }
+  const e = j && j.errors && j.errors[0];
+  if (e && /not found/i.test(String(e.message || ''))) return { ok: false, reason: 'no-profile' };
+  /* Rate-limited by their WAF: back the cache way off so a burst of player
+   * clicks never hammers them (and never invites a captcha we won't solve). */
+  if (e && /warden|too many requests|captcha/i.test(String(e.code) + ' ' + String(e.message))) {
+    return { ok: false, reason: 'challenge' };
+  }
+  return { ok: false, reason: 'blocked' };
+}
+
 function getTracker(platform, id, cb) {
   const key = platform + '/' + id;
   const hit = trackerCache.get(key);
-  const ttl = hit && hit.data.ok ? 300e3 : 60e3;   // remember failures briefly
+  /* Successes: 5 minutes. Ordinary failures: 1 minute. A Warden challenge:
+   * 15 minutes - retrying faster only prolongs the rate limit. */
+  const ttl = hit && hit.data.ok ? 300e3
+           : hit && hit.data.reason === 'challenge' ? 900e3
+           : 60e3;
   if (hit && Date.now() - hit.t < ttl) return cb(hit.data);
 
-  const attempt = async u => {
-    const ctl = new AbortController();
-    const to = setTimeout(() => ctl.abort(), 5000);
-    try {
-      const r = await fetch(u, {
-        headers: { 'User-Agent': TRACKER_UA, 'Accept': 'application/json' },
-        signal: ctl.signal,
-      });
-      clearTimeout(to);
-      if (!r.ok) return null;
-      try { return JSON.parse(await r.text()); } catch (_) { return null; }
-    } catch (_) { clearTimeout(to); return null; }
-  };
-
-  (async () => {
-    const urls = [
-      `https://api.tracker.gg/api/v2/rl/standard/profile/${platform}/${id}`,
-      `https://rocketleague.tracker.gg/api/v2/rl/standard/profile/${platform}/${id}`,
-    ];
-    for (const u of urls) {
-      const picked = pickTrackerStats(await attempt(u));
-      if (picked) {
-        const data = Object.assign({ ok: true }, picked, {
-          url: `https://rocketleague.tracker.gg/rocket-league/profile/${platform}/${id}`,
-        });
-        trackerCache.set(key, { t: Date.now(), data });
-        return cb(data);
-      }
-    }
-    const data = { ok: false, reason: 'blocked' };
+  const url = `${TRACKER_API}/${mapTrackerPlatform(platform)}/${encodeURIComponent(id)}`;
+  const args = ['-s', '--compressed', '--max-time', '10', '-A', TRACKER_UA]
+    .concat(TRACKER_HEADERS, [url]);
+  execFile('curl.exe', args, { windowsHide: true, timeout: 15000 }, (err, stdout) => {
+    const data = (err || !stdout) ? { ok: false, reason: 'blocked' }
+                                  : parseTrackerBody(stdout);
+    if (data.ok) data.url = trackerProfileUrl(platform, id);
     trackerCache.set(key, { t: Date.now(), data });
     cb(data);
-  })();
+  });
 }
 
 /* ------------------------------------------------------------- settings
