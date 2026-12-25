@@ -946,6 +946,20 @@ check('SSE pushes identity + incognito to every page',
 check('the live view is never gated - only recording is',
       srvSrc.indexOf('if (settings.incognito)') > srvSrc.indexOf("event === 'MatchEnded'"), true);
 
+/* ---- 36b: only RANKED matches reach history ---- */
+const rankedSet = /const RANKED_PLAYLISTS = new Set\(\[([\s\S]*?)\]\)/.exec(srvSrc);
+const rankedIds = rankedSet
+  ? rankedSet[1].replace(/\/\/[^\n]*/g, '').match(/\d+/g).map(Number) : [];
+check('the allowlist holds exactly the ranked playlists',
+      JSON.stringify(rankedIds), JSON.stringify([10, 11, 12, 13, 27, 28, 29, 30, 61]));
+const rankedAt = srvSrc.indexOf('RANKED_PLAYLISTS.has(rec.playlist)');
+check('the ranked gate sits before the only history write',
+      rankedAt > 0 && rankedAt < srvSrc.indexOf('history.push(rec)'), true);
+check('a non-ranked match returns without recording',
+      /if \(!RANKED_PLAYLISTS\.has\(rec\.playlist\)\) \{[\s\S]{0,600}?\r?\n\s+return;\r?\n\s+\}/.test(srvSrc), true);
+check('skipped matches still feed identity detection',
+      /if \(!RANKED_PLAYLISTS[\s\S]{0,600}?liveRosters\.push/.test(srvSrc), true);
+
 /* ---- 37: the deduced-name heuristic, run for real ----
  * Extracted straight from server.js and executed on synthetic rosters, so
  * the rule ("the one player on your side in the last 2-3 games") is tested,

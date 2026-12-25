@@ -873,6 +873,16 @@ function detectTeam(players) {
 /* Latched per-match capture state (reset when a new match appears). */
 let hSnap = null, hMyTeam = null, hPoss = [0, 0], hSavedId = null;
 
+/* ONLY RANKED GAMES ARE RECORDED. Casual, private, exhibition, training,
+ * Labs, FACEIT, tournaments - none of it reaches history.json, so Charts,
+ * streaks and win rate only ever tell the ranked story. Ids come from the
+ * game's own playlist registry (see PLAYLISTS in public/index.html). */
+const RANKED_PLAYLISTS = new Set([
+  10, 11, 12, 13,      // Ranked Duel 1v1, Ranked Doubles 2v2, Solo Standard, Standard 3v3
+  27, 28, 29, 30,      // Ranked Hoops, Rumble, Dropshot, Snow Day
+  61,                  // Ranked 4v4
+]);
+
 function trackMatch(event, d) {
   if (event === 'MatchCreated' || event === 'MatchInitialized') {
     hSnap = null; hMyTeam = null; hPoss = [0, 0]; hSavedId = null;
@@ -918,6 +928,22 @@ function trackMatch(event, d) {
         })),
       poss: [hPoss[0], hPoss[1]],
     };
+
+    /* Not a ranked game: skipped like Incognito - no history entry, but
+     * YOUR side's roster still goes to memory so the bottom-left name and
+     * identity detection keep working through a casual session. */
+    if (!RANKED_PLAYLISTS.has(rec.playlist)) {
+      const ro = teamRoster(rec);
+      if (ro) {
+        liveRosters.push({ at: rec.endedAt, roster: ro });
+        if (liveRosters.length > 12) liveRosters.shift();
+      }
+      const identified = refreshMe();
+      log('non-ranked match skipped: not recorded (playlist ' + rec.playlist + ')' +
+          (identified ? ' - player identified: ' + me.name : ''));
+      if (identified) broadcast(Object.assign({ type: 'me' }, meState()));
+      return;
+    }
 
     /*
      * INCOGNITO (off by default): the match is watched live and then DROPPED.
