@@ -880,7 +880,6 @@ let hSnap = null, hMyTeam = null, hPoss = [0, 0], hSavedId = null;
 const RANKED_PLAYLISTS = new Set([
   10, 11, 12, 13,      // Ranked Duel 1v1, Ranked Doubles 2v2, Solo Standard, Standard 3v3
   27, 28, 29, 30,      // Ranked Hoops, Rumble, Dropshot, Snow Day
-  61,                  // Ranked 4v4
 ]);
 
 function trackMatch(event, d) {

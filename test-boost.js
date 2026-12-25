@@ -623,6 +623,8 @@ check('Dropshot appears from its playlist id',
       /data-mode="dropshot"/.test(chHtml), true);
 check('unplayed modes get NO tab (4v4)',
       /data-mode="4v4"/.test(chHtml), false);
+check('4v4 tab removed for good - 4v4 is not a ranked mode',
+      /key: '4v4'/.test(html), false);
 check('unplayed modes get NO tab (heatseeker)',
       /data-mode="heatseeker"/.test(chHtml), false);
 check('unplayed modes get NO tab (hoops)',
@@ -951,7 +953,7 @@ const rankedSet = /const RANKED_PLAYLISTS = new Set\(\[([\s\S]*?)\]\)/.exec(srvS
 const rankedIds = rankedSet
   ? rankedSet[1].replace(/\/\/[^\n]*/g, '').match(/\d+/g).map(Number) : [];
 check('the allowlist holds exactly the ranked playlists',
-      JSON.stringify(rankedIds), JSON.stringify([10, 11, 12, 13, 27, 28, 29, 30, 61]));
+      JSON.stringify(rankedIds), JSON.stringify([10, 11, 12, 13, 27, 28, 29, 30]));
 const rankedAt = srvSrc.indexOf('RANKED_PLAYLISTS.has(rec.playlist)');
 check('the ranked gate sits before the only history write',
       rankedAt > 0 && rankedAt < srvSrc.indexOf('history.push(rec)'), true);
